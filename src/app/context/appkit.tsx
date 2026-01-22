@@ -31,6 +31,8 @@ const solanaWeb3JsAdapter = new SolanaAdapter({
     new SolflareWalletAdapter(),
     new CoinbaseWalletAdapter(),
   ],
+  // Mobile wallet configuration
+  preferredWallet: 'phantom',
 });
 
 // 1. Get projectId at https://cloud.reown.com
@@ -39,9 +41,9 @@ const projectId = "bc6521279c02a0a494155aef4bc44f84";
 // 2. Create a metadata object
 const metadata = {
   name: "Ticker Booster",
-  description: "My Website description",
-  url: "https://tickerbooster.com", // origin must match your domain & subdomain
-  icons: ["https://avatars.mywebsite.com/"],
+  description: "Ticker Booster - Crypto token boosting platform",
+  url: typeof window !== 'undefined' ? window.location.origin : "https://tickerbooster.com",
+  icons: ["https://tickerbooster.com/logo.svg"],
 };
 
 // 3. Create the AppKit instance
@@ -61,11 +63,22 @@ createAppKit({
     receive: false,
     send: false,
     onramp: false,
+    // Mobile-specific features
+    email: false,
+    socials: [],
   },
+  themeMode: 'dark',
   themeVariables: {
     "--w3m-accent": "#5EC222",
     "--w3m-border-radius-master": "1px",
+    // Mobile-specific styling
+    "--w3m-font-size-master": "14px",
   },
+  // Mobile connection improvements
+  enableWalletConnect: true,
+  enableInjected: true,
+  enableEIP6963: true,
+  enableCoinbase: true,
 });
 
 export function AppKit({ children }: { children: React.ReactNode }) {
@@ -77,6 +90,19 @@ export function AppKit({ children }: { children: React.ReactNode }) {
     if (isConnected) {
       getToken();
     }
+  }, [isConnected, getToken]);
+
+  // Mobile-specific connection handling
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && isConnected) {
+        // Refresh connection when app becomes visible on mobile
+        getToken();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [isConnected, getToken]);
 
   return (

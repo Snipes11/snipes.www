@@ -46,7 +46,78 @@ export default function TokenInfoPanel({
   const router = useRouter();
 
   const handleOpen = () => setOpenModal((cur) => !cur);
-  const isFavoriteTicker = pairDetails ? isFavorite(pairDetails) : false;
+  
+  // Create a properly formatted Ticker object for favorites
+  const createTickerForFavorites = () => {
+    if (!pairDetails) return null;
+    
+    // For newly listed tokens, the pairAddress might actually be the contract address
+    // We need to distinguish between these for proper routing
+    const isNewlyListedToken = !pairDetails.pair_address && pairDetails.base_token?.address;
+    const actualTokenAddress = pairDetails.base_token?.address || pairAddress;
+    const actualPairAddress = pairDetails.pair_address || (isNewlyListedToken ? "" : pairAddress);
+    
+    console.log('Creating ticker for favorites:', {
+      id: id,
+      pairDetailsId: pairDetails.id,
+      isNewlyListedToken,
+      actualTokenAddress,
+      actualPairAddress,
+      pairAddress,
+      pairDetails
+    });
+    
+    // Ensure ID is a number as required by the Ticker interface
+    const numericId = pairDetails.id ? (typeof pairDetails.id === 'string' ? parseInt(pairDetails.id) : pairDetails.id) : parseInt(id);
+    
+    return {
+      id: numericId,
+      chain_id: chainId,
+      dex_id: pairDetails.dex_id || "unknown",
+      token_address: actualTokenAddress,
+      contract_address: actualTokenAddress,
+      symbol: base_token?.symbol || pairDetails.symbol || "UNKNOWN",
+      pair_address: actualPairAddress,
+      // Add flag to indicate this is a newly listed token
+      category: pairDetails.category || (isNewlyListedToken ? "newly_listed" : undefined),
+      network: chainId,
+      ticker: base_token?.symbol || pairDetails.symbol || "UNKNOWN",
+      name: base_token?.name || "Unknown Token",
+      base_token: {
+        name: base_token?.name || "Unknown Token",
+        symbol: base_token?.symbol || "UNKNOWN",
+        address: actualTokenAddress,
+      },
+      quote_token: {
+        name: quote_token?.name || "USD",
+        symbol: quote_token?.symbol || "USD",
+        address: quote_token?.address || "",
+      },
+      price_native: pairDetails.price_native || "0",
+      price_usd: pairDetails.price_usd || pairDetails.trading_data?.price_usd || "0",
+      info: {
+        imageUrl: info?.imageUrl,
+        socials: info?.socials || [],
+        websites: info?.websites || [],
+      },
+      // Add other required fields with defaults
+      txns: pairDetails.txns || { h1: { buys: 0, sells: 0 }, h6: { buys: 0, sells: 0 }, m5: { buys: 0, sells: 0 }, h24: { buys: 0, sells: 0 } },
+      volume: pairDetails.volume || { h1: 0, h6: 0, m5: 0, h24: 0 },
+      price_change: pairDetails.price_change || { h1: 0, h6: 0, m5: 0, h24: 0 },
+      liquidity: pairDetails.liquidity || { usd: 0, base: 0, quote: 0 },
+      fdv: pairDetails.fdv || "0",
+      market_cap: pairDetails.market_cap || "0",
+      pair_created_at: pairDetails.pair_created_at || new Date().toISOString(),
+      boost_end_timestamp: pairDetails.boost_end_timestamp || null,
+      updated_at: pairDetails.updated_at || new Date().toISOString(),
+      created_at: pairDetails.created_at || new Date().toISOString(),
+      // Add fields specific to newly listed tokens
+      trading_data: pairDetails.trading_data,
+    };
+  };
+
+  const tickerForFavorites = createTickerForFavorites();
+  const isFavoriteTicker = tickerForFavorites ? isFavorite(tickerForFavorites) : false;
 
   const networkIcon =
     chainId === "ethereum"
@@ -338,7 +409,7 @@ export default function TokenInfoPanel({
         <div className="space-y-2">
           <div className="flex space-x-2">
             <Button
-              onClick={() => pairDetails && toggleFav(pairDetails)}
+              onClick={() => tickerForFavorites && toggleFav(tickerForFavorites)}
               size="sm"
               className="flex-1 bg-gray-700 hover:bg-gray-600 flex items-center justify-center space-x-1"
             >

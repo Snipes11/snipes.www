@@ -44,12 +44,15 @@ export default function TokenListingTable({
   title,
   category,
   limit = 20,
+  maxAgeDays,
 }: {
   title: string;
   category?: string;
   limit?: number;
+  maxAgeDays?: number;
 }) {
-  const { listings, loading, error } = useTokenListings(limit, category);
+  const { listings: rawListings, loading, error } = useTokenListings(limit, category, maxAgeDays);
+  const listings = rawListings as TokenListing[];
   const [liveData, setLiveData] = useState<Record<string, DexData>>({});
   const router = useRouter();
 

@@ -12,6 +12,16 @@ import TokenInfoPanel from "@/app/components/ui/TokenInfoPanel";
 import SmartChartEmbed from "@/app/components/ui/SmartChartEmbed";
 import usePairDetails from "@/app/utils/usePairDetails";
 
+interface TradingData {
+  price_usd?: number;
+  market_cap?: number;
+  fdv?: number;
+  volume?: string;
+  liquidity?: string;
+  price_change?: string;
+  txns?: string;
+}
+
 interface TokenListing {
   id: number;
   ticker: string;
@@ -21,17 +31,23 @@ interface TokenListing {
   contract: string;
   description?: string;
   logoUrl?: string;
+  logo_url?: string;
   pumpFunUrl?: string;
   dexScreenerUrl?: string;
+  dex_screener_url?: string;
   cgUrl?: string;
   coinGeckoId?: string;
   twitterUrl?: string;
+  twitter_url?: string;
   websiteUrl?: string;
+  website_url?: string;
   telegramUrl?: string;
+  telegram_url?: string;
   discordUrl?: string;
   youtubeUrl?: string;
   launchDate: string;
   createdAt: string;
+  trading_data?: TradingData;
 }
 
 export default function TokenListingPage() {
@@ -89,7 +105,7 @@ export default function TokenListingPage() {
     })() : { h24: { buys: 0, sells: 0 } },
     trading_data: listing?.trading_data,
     base_token: {
-      address: listing?.contract_address,
+      address: listing?.contract,
       name: listing?.name,
       symbol: listing?.ticker,
     },
@@ -172,7 +188,7 @@ export default function TokenListingPage() {
             base_token={baseToken}
             quote_token={quoteToken}
             chainId={chainId}
-            pairAddress={listing.contract_address}
+            pairAddress={listing.contract}
             pairDetails={pairDetails}
           />
         </div>

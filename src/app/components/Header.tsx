@@ -38,7 +38,10 @@ export default function Header() {
           {/* Buttons */}
           <div className="flex items-center space-x-4">
             <div className="flex justify-end w-full">
-              <appkit-button />
+              {/* Mobile-optimized wallet button */}
+              <div className="touch-manipulation">
+                <appkit-button />
+              </div>
             </div>
 
             <Button

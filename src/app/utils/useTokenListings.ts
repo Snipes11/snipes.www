@@ -64,8 +64,8 @@ function parseTrading(listing: any): TokenListing {
   return parsed;
 }
 
-const fetchTokenListings = async (limit: number = 10, category?: string) => {
-  const url = `/api/token-listings?limit=${limit}${category ? `&category=${category}` : ""}`;
+const fetchTokenListings = async (limit: number = 10, category?: string, maxAgeDays?: number) => {
+  const url = `/api/token-listings?limit=${limit * 2}${category ? `&category=${category}` : ""}`; // Fetch more to account for filtering
   
   console.log(`🔍 Fetching token listings from:`, url);
   
@@ -77,12 +77,31 @@ const fetchTokenListings = async (limit: number = 10, category?: string) => {
   
   if (Array.isArray(listings)) {
     console.log(`✅ Received ${listings.length} token listings`);
-    if (listings.length > 0) {
-      console.log(`📊 Sample listing (raw):`, listings[0]?.trading_data);
+    
+    let filteredListings = listings;
+    
+    // Apply time filter if specified (for "newly listed" sections)
+    if (maxAgeDays) {
+      const now = new Date();
+      const cutoffDate = new Date(now.getTime() - maxAgeDays * 24 * 60 * 60 * 1000);
+      
+      filteredListings = listings.filter((listing: any) => {
+        const createdAt = new Date(listing.createdAt || listing.created_at);
+        return createdAt >= cutoffDate;
+      });
+      
+      console.log(`🗂️ Filtered to ${filteredListings.length} listings (last ${maxAgeDays} days)`);
     }
     
-    // Parse trading data for all listings
-    const parsed = listings.map(parseTrading);
+    // Apply limit after filtering
+    filteredListings = filteredListings.slice(0, limit);
+    
+    if (filteredListings.length > 0) {
+      console.log(`📊 Sample listing (raw):`, filteredListings[0]?.trading_data);
+    }
+    
+    // Parse trading data for filtered listings
+    const parsed = filteredListings.map(parseTrading);
     
     if (parsed.length > 0) {
       console.log(`📈 Parsed trading data:`, parsed[0]?.trading_data);
@@ -94,10 +113,10 @@ const fetchTokenListings = async (limit: number = 10, category?: string) => {
   return [];
 };
 
-export const useTokenListings = (limit: number = 10, category?: string) => {
+export const useTokenListings = (limit: number = 10, category?: string, maxAgeDays?: number) => {
   const { data, error, isPending, isFetching } = useQuery({
-    queryKey: ["token-listings", limit, category],
-    queryFn: () => fetchTokenListings(limit, category),
+    queryKey: ["token-listings", limit, category, maxAgeDays],
+    queryFn: () => fetchTokenListings(limit, category, maxAgeDays),
     refetchInterval: 60000, // 1 minute
   });
 

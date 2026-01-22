@@ -28,9 +28,9 @@ function App() {
       <main className="flex flex-col items-center px-4 py-6">
         <HotTickerTable />
 
-        {/* New Listings Section with Live Data */}
+        {/* New Listings Section with Live Data - Only show tokens from last 7 days */}
         <div className="w-full max-w-7xl mt-8">
-          <TokenListingTable title="🆕 New Listings" limit={20} />
+          <TokenListingTable title="🆕 New Listings" limit={20} maxAgeDays={7} />
         </div>
 
         {/* Tickers Sections */}

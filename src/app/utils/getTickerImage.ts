@@ -20,6 +20,10 @@ export const getTickerImage = (ticker: any): string => {
     ticker?.imageUrl,
     ticker?.logo,
     ticker?.image,
+    // Additional fields for newly listed tokens
+    ticker?.logoUrl,
+    ticker?.token_logo,
+    ticker?.token_image,
   ];
 
   // Return the first non-null, non-undefined, non-empty image URL
@@ -29,8 +33,15 @@ export const getTickerImage = (ticker: any): string => {
     }
   }
 
+  // If we have a token address, try DexScreener CDN first
+  const tokenAddress = ticker?.token_address || ticker?.base_token?.address || ticker?.contract_address;
+  if (tokenAddress) {
+    const chain = ticker?.chain_id?.toLowerCase() || ticker?.network?.toLowerCase() || 'solana';
+    return getDexScreenerImageUrl(tokenAddress, chain);
+  }
+
   // Fallback to generated avatar with token symbol
-  const symbol = ticker?.base_token?.symbol || ticker?.symbol || 'Token';
+  const symbol = ticker?.base_token?.symbol || ticker?.symbol || ticker?.ticker || 'Token';
   return `https://ui-avatars.com/api/?name=${encodeURIComponent(symbol)}&background=random&color=fff&size=128`;
 };
 

@@ -1,5 +1,4 @@
 import { Card } from "@material-tailwind/react";
-
 import { Typography } from "@material-tailwind/react";
 
 export default function SignIn() {
