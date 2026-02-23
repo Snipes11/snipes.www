@@ -6,7 +6,7 @@ import { makeAuthenticatedRequest } from "@/app/utils/authHelper";
 async function fetchFromDexScreener(filter: string) {
   try {
     const response = await axios.get(
-      "https://api.dexscreener.com/latest/dex/search?q=solana",
+      "https://api.guardis.finance/tokens/search?q=solana",
       { timeout: 10000 }
     );
 
@@ -62,13 +62,48 @@ async function fetchFromDexScreener(filter: string) {
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const filter = searchParams.get("filter") || "";
+  const category = searchParams.get("category") || "";
+  const debug = searchParams.get("debug") === "true";
 
   try {
-    const endpoint = `active-tickers${filter ? `?filter=${filter}` : ""}`;
+    const endpoint = `active-tickers${filter ? `?filter=${filter}` : ""}${category ? `${filter ? '&' : '?'}category=${category}` : ""}`;
     
     console.log(`📤 Fetching ${endpoint} with authentication`);
     
     const response = await makeAuthenticatedRequest("GET", endpoint);
+
+    let tickers = response.data.data || response.data || [];
+    
+    // Debug logging
+    if (debug || !Array.isArray(tickers) || tickers.length === 0) {
+      console.log(`🔍 Debug info for endpoint: ${endpoint}`);
+      console.log(`📊 Response structure:`, {
+        hasData: !!response.data,
+        dataType: typeof response.data,
+        isArray: Array.isArray(response.data),
+        dataKeys: response.data ? Object.keys(response.data) : [],
+        tickersLength: Array.isArray(tickers) ? tickers.length : 'N/A'
+      });
+      if (tickers.length > 0) {
+        console.log(`📝 Sample ticker:`, {
+          id: tickers[0]?.id,
+          symbol: tickers[0]?.base_token?.symbol || tickers[0]?.symbol,
+          category: tickers[0]?.category,
+          hasCategory: !!tickers[0]?.category,
+          allKeys: Object.keys(tickers[0] || {})
+        });
+      }
+    }
+    
+    // Add category counts debug
+    if (Array.isArray(tickers)) {
+      const categoryCount = tickers.reduce((acc: any, ticker: any) => {
+        const cat = ticker.category?.toLowerCase() || 'unknown';
+        acc[cat] = (acc[cat] || 0) + 1;
+        return acc;
+      }, {});
+      console.log(`📈 Category distribution:`, categoryCount);
+    }
 
     return NextResponse.json(response.data, { status: 200 });
   } catch (error: any) {

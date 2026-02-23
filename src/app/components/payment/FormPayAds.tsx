@@ -371,7 +371,10 @@ export default function FormPayAds({
       {isConnected ? (
         <Button
           type="submit"
-          className="bg-tickerGreen hover:bg-tickerGreenHover mt-6 w-full"
+          className="mt-6 w-full"
+          style={{ backgroundColor: '#5EC222', color: 'white' }}
+          onMouseEnter={(e) => (e.target as HTMLElement).style.backgroundColor = '#46961B'}
+          onMouseLeave={(e) => (e.target as HTMLElement).style.backgroundColor = '#5EC222'}
           disabled={formik.isSubmitting}
         >
           Proceed To Payment{" "}

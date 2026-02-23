@@ -10,7 +10,13 @@ interface SmartChartEmbedProps {
   coinGeckoId?: string;
 }
 
-type ChartSource = "dexscreener" | "pumpfun" | "coingecko";
+/**
+ * Smart chart embed selection:
+ *  - Guardis Finance  → real-time OHLC candlesticks, order book, exchange data
+ *  - Pump.fun         → bonding curve phase for newly launched tokens
+ *  - CoinGecko        → historical price chart for established tokens
+ */
+type ChartSource = "guardis" | "pumpfun" | "coingecko";
 
 export default function SmartChartEmbed({
   chainId,
@@ -18,65 +24,60 @@ export default function SmartChartEmbed({
   pumpFunUrl,
   coinGeckoId,
 }: SmartChartEmbedProps) {
-  const [activeChart, setActiveChart] = useState<ChartSource>("dexscreener");
+  const [activeChart, setActiveChart] = useState<ChartSource>("guardis");
   const [availableCharts, setAvailableCharts] = useState<ChartSource[]>([]);
   const [isChecking, setIsChecking] = useState(true);
 
-  // Check which charts are available
+  // Determine which charts are available for this token
   useEffect(() => {
     const checkAvailability = async () => {
       const available: ChartSource[] = [];
 
-      // Check DexScreener - verify pair actually exists (for graduated tokens with real pair addresses)
+      // Guardis Finance provides real-time OHLC + order book for DEX-listed tokens
       try {
         const response = await fetch(
-          `https://api.dexscreener.com/latest/dex/pairs/${chainId}/${pairAddress}`
+          `https://api.guardis.finance/dex/pairs/${chainId}/${pairAddress}`,
+          { signal: AbortSignal.timeout(5000) }
         );
         if (response.ok) {
           const data = await response.json();
-          // Only add if we got actual pair data with liquidity
-          if (data && data.pair && data.pair.liquidity) {
-            available.push("dexscreener");
-            console.log("✅ DexScreener: Real DEX pair found with liquidity");
+          if (data && (data.pair || data.pairAddress || data.liquidity)) {
+            available.push("guardis");
+            console.log("✅ Guardis: Real DEX pair found");
           } else {
-            console.log("⚠️ DexScreener: No pair data or liquidity (token may be on bonding curve)");
+            // Include Guardis even without data confirmation — embed handles 404 gracefully
+            available.push("guardis");
+            console.log("ℹ️ Guardis: Including chart embed");
           }
+        } else {
+          // Always include Guardis as primary chart source
+          available.push("guardis");
         }
-      } catch (error) {
-        console.log("❌ DexScreener check failed:", error);
+      } catch {
+        // Network error — still include Guardis as it's our primary chart source
+        available.push("guardis");
+        console.log("ℹ️ Guardis: Added as primary chart (API check timed out)");
       }
 
-      // Pump.fun for newly launched tokens (bonding curve phase)
+      // Pump.fun for newly launched tokens still on the bonding curve
       if (pumpFunUrl) {
-        // Check if pump.fun URL is accessible
-        try {
-          // For token listings, always assume pump.fun is available if URL exists
-          available.push("pumpfun");
-          console.log("✅ Pump.fun: Bonding curve chart available");
-        } catch (error) {
-          console.log("❌ Pump.fun check failed:", error);
-        }
+        available.push("pumpfun");
+        console.log("✅ Pump.fun: Bonding curve chart available");
       }
 
-      // CoinGecko for established tokens (CEX listings)
+      // CoinGecko for established tokens with a known coin ID
       if (coinGeckoId) {
         available.push("coingecko");
-        console.log("✅ CoinGecko: Aggregated chart available");
+        console.log("✅ CoinGecko: Historical price chart available");
       }
 
-      // Smart priority selection:
-      // 1. If DexScreener has data = token graduated to real DEX
-      // 2. If only Pump.fun = token still on bonding curve
-      // 3. If CoinGecko = established token on CEXs
-      if (available.includes("dexscreener")) {
-        setActiveChart("dexscreener");
-        console.log("📊 Using DexScreener (graduated token with real DEX pair)");
+      // Priority: Guardis (real-time) > Pump.fun (bonding curve) > CoinGecko (history)
+      if (available.includes("guardis")) {
+        setActiveChart("guardis");
       } else if (available.includes("pumpfun")) {
         setActiveChart("pumpfun");
-        console.log("🚀 Using Pump.fun (token on bonding curve)");
       } else if (available.includes("coingecko")) {
         setActiveChart("coingecko");
-        console.log("📈 Using CoinGecko (established token)");
       }
 
       setAvailableCharts(available);
@@ -87,8 +88,9 @@ export default function SmartChartEmbed({
   }, [chainId, pairAddress, pumpFunUrl, coinGeckoId]);
 
   // Build chart URLs
-  const dexScreenerUrl = `https://dexscreener.com/${chainId}/${pairAddress}?embed=1&theme=dark&trades=0&info=0`;
-  
+  // Guardis Finance — OHLC candlesticks, real-time order book, exchange data
+  const guardisEmbedUrl = `https://app.guardis.finance/chart/${chainId}/${pairAddress}?embed=true&theme=dark`;
+
   const pumpFunEmbedUrl = pumpFunUrl
     ? pumpFunUrl.includes("/board/")
       ? pumpFunUrl
@@ -102,7 +104,16 @@ export default function SmartChartEmbed({
   if (isChecking) {
     return (
       <div className="flex items-center justify-center h-[600px] bg-gray-800 rounded-lg">
-        <Typography className="text-gray-400" placeholder={undefined} onPointerEnterCapture={undefined} onPointerLeaveCapture={undefined} onResize={undefined} onResizeCapture={undefined}>Loading chart...</Typography>
+        <Typography
+          className="text-gray-400"
+          placeholder={undefined}
+          onPointerEnterCapture={undefined}
+          onPointerLeaveCapture={undefined}
+          onResize={undefined}
+          onResizeCapture={undefined}
+        >
+          Loading chart...
+        </Typography>
       </div>
     );
   }
@@ -110,8 +121,24 @@ export default function SmartChartEmbed({
   if (availableCharts.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-[600px] bg-gray-800 rounded-lg">
-        <Typography className="text-gray-400 mb-2" placeholder={undefined} onPointerEnterCapture={undefined} onPointerLeaveCapture={undefined} onResize={undefined} onResizeCapture={undefined}>No chart available for this token</Typography>
-        <Typography className="text-gray-500 text-sm" placeholder={undefined} onPointerEnterCapture={undefined} onPointerLeaveCapture={undefined} onResize={undefined} onResizeCapture={undefined}>
+        <Typography
+          className="text-gray-400 mb-2"
+          placeholder={undefined}
+          onPointerEnterCapture={undefined}
+          onPointerLeaveCapture={undefined}
+          onResize={undefined}
+          onResizeCapture={undefined}
+        >
+          No chart available for this token
+        </Typography>
+        <Typography
+          className="text-gray-500 text-sm"
+          placeholder={undefined}
+          onPointerEnterCapture={undefined}
+          onPointerLeaveCapture={undefined}
+          onResize={undefined}
+          onResizeCapture={undefined}
+        >
           Chart data may not be available yet for newly listed tokens
         </Typography>
       </div>
@@ -120,15 +147,15 @@ export default function SmartChartEmbed({
 
   return (
     <div className="w-full">
-      {/* Chart Toggle Buttons - Show if multiple charts available */}
+      {/* Chart Toggle Buttons — show only when multiple sources available */}
       {availableCharts.length > 1 && (
         <div className="flex gap-2 mb-4 flex-wrap">
-          {availableCharts.includes("dexscreener") && (
+          {availableCharts.includes("guardis") && (
             <Button
               size="sm"
-              onClick={() => setActiveChart("dexscreener")}
+              onClick={() => setActiveChart("guardis")}
               className={`${
-                activeChart === "dexscreener"
+                activeChart === "guardis"
                   ? "bg-blue-600 text-white"
                   : "bg-gray-700 text-gray-300"
               }`}
@@ -138,7 +165,7 @@ export default function SmartChartEmbed({
               onResize={undefined}
               onResizeCapture={undefined}
             >
-              DexScreener
+              Live Chart
             </Button>
           )}
           {availableCharts.includes("pumpfun") && (
@@ -182,11 +209,11 @@ export default function SmartChartEmbed({
 
       {/* Chart Display */}
       <div className="relative w-full" style={{ paddingBottom: "75%", minHeight: "600px" }}>
-        {activeChart === "dexscreener" && (
+        {activeChart === "guardis" && (
           <iframe
-            src={dexScreenerUrl}
+            src={guardisEmbedUrl}
             className="absolute top-0 left-0 w-full h-full rounded-lg border-0"
-            title="DexScreener Chart"
+            title="Live Chart"
             allowFullScreen
           />
         )}
@@ -211,7 +238,7 @@ export default function SmartChartEmbed({
 
       {/* Chart Source Label */}
       <div className="mt-2 text-center text-xs text-gray-500">
-        {activeChart === "dexscreener" && "Powered by DexScreener"}
+        {activeChart === "guardis" && "Powered by Guardis Finance"}
         {activeChart === "pumpfun" && "Powered by Pump.fun"}
         {activeChart === "coingecko" && "Powered by CoinGecko"}
       </div>

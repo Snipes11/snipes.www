@@ -1,6 +1,7 @@
 import { BoostPaymentRequest, BoostValidationResult, TokenData, BoostAuditRecord } from "../interface/BoostPayment.interface";
 import { solanaService } from "./solanaService";
 import { tokenDataService } from "./tokenDataService";
+import FraudPreventionService from "./fraudPreventionService";
 import { validateBoostPrice, extractHoursFromTimestamp, calculateBoostEndTimestamp } from "../config/boostPricing";
 import { IS_DEVNET } from "../utils/networkConfig";
 
@@ -26,6 +27,13 @@ export interface ValidationContext {
   auditRecord?: BoostAuditRecord;
   calculatedBoostEnd?: string;
   boostHours?: number;
+  riskAssessment?: {
+    overall: number;
+    blocked: boolean;
+    reason: string;
+    warningLevel: string;
+    flags: any[];
+  };
 }
 
 /**
@@ -122,8 +130,21 @@ export async function validateBoostPayment(
       console.log("✅ Token data fetch PASSED:", tokenResult.data?.base_token?.symbol);
     }
 
-    // Step 5: Prepare audit record
-    console.log("\n📝 Step 5: PREPARE AUDIT RECORD");
+    // Step 5: FRAUD RISK ASSESSMENT
+    console.log("\n🛡️ Step 5: FRAUD RISK ASSESSMENT");
+    const riskResult = await assessFraudRisk(request, context);
+    
+    if (riskResult.blocked) {
+      context.validationResult.error = riskResult.reason;
+      console.log("❌ Fraud risk assessment FAILED:", riskResult.reason);
+      return context;
+    }
+    
+    context.riskAssessment = riskResult;
+    console.log(`✅ Fraud risk assessment PASSED: Risk score ${riskResult.overall}/100 (${riskResult.warningLevel})`);
+
+    // Step 6: Prepare audit record
+    console.log("\n📝 Step 6: PREPARE AUDIT RECORD");
     context.auditRecord = createAuditRecord(request, context);
     console.log("✅ Audit record prepared");
 
@@ -257,7 +278,92 @@ async function fetchTokenDataStep(
 }
 
 /**
- * Step 5: Create audit record for database
+ * Step 5: Assess fraud risk for the token
+ */
+async function assessFraudRisk(
+  request: BoostPaymentRequest,
+  context: ValidationContext
+): Promise<{
+  overall: number;
+  blocked: boolean;
+  reason: string;
+  warningLevel: string;
+  flags: any[];
+}> {
+  try {
+    // Skip fraud assessment in dev mode for testing
+    if (IS_DEVNET && process.env.SKIP_FRAUD_CHECK === 'true') {
+      console.log("⚠️ Fraud checking skipped in dev mode");
+      return {
+        overall: 0,
+        blocked: false,
+        reason: "Fraud checking disabled in dev mode",
+        warningLevel: "NONE",
+        flags: []
+      };
+    }
+
+    // Create a simplified ticker object for fraud assessment
+    const ticker = {
+      id: 0,
+      chain_id: request.chain_id,
+      token_address: request.pair_address, // Using pair address as token address
+      pair_address: request.pair_address,
+      base_token: context.tokenData?.base_token || { 
+        name: "Unknown", 
+        symbol: "UNKNOWN", 
+        address: request.pair_address 
+      },
+      quote_token: context.tokenData?.quote_token || { 
+        name: "USD", 
+        symbol: "USD", 
+        address: "" 
+      },
+      price_usd: context.tokenData?.price || "0",
+      volume: { h24: context.tokenData?.volume?.h24 || 0, h1: 0, h6: 0, m5: 0 },
+      txns: { h24: { buys: 0, sells: 0 }, h1: { buys: 0, sells: 0 }, h6: { buys: 0, sells: 0 }, m5: { buys: 0, sells: 0 } },
+      price_change: { h24: 0, h1: 0, h6: 0, m5: 0 },
+      liquidity: { usd: 0, base: 0, quote: 0 },
+      pair_created_at: new Date().toISOString(), // Default to now if not available
+      info: { socials: [], imageUrl: "", websites: [] },
+      boost_end_timestamp: context.calculatedBoostEnd || null,
+      // Other required fields with defaults
+      dex_id: "",
+      symbol: "",
+      price_native: "0",
+      fdv: "0",
+      market_cap: "0",
+      updated_at: new Date().toISOString(),
+      created_at: new Date().toISOString()
+    };
+
+    // Assess risk
+    const riskScore = await FraudPreventionService.assessTokenRisk(ticker);
+    const assessment = FraudPreventionService.shouldBlockFromTrending(riskScore);
+
+    return {
+      overall: riskScore.overall,
+      blocked: assessment.blocked,
+      reason: assessment.reason,
+      warningLevel: assessment.warningLevel,
+      flags: riskScore.flags
+    };
+
+  } catch (error) {
+    console.error("Fraud risk assessment error:", error);
+    // Fail safe - allow boost but with warning
+    return {
+      overall: 50,
+      blocked: false,
+      reason: "Risk assessment failed - proceeding with caution",
+      warningLevel: "MEDIUM",
+      flags: []
+    };
+  }
+}
+
+/**
+ * Step 6: Create audit record for database
  */
 function createAuditRecord(
   request: BoostPaymentRequest,

@@ -1,9 +1,11 @@
 /**
  * Utility function to get ticker image from various possible sources
- * Provides multiple fallback strategies for token images
+ * Priority: CoinGecko (via info.imageUrl, set during CoinGecko enrichment) → Guardis API fields → generated avatar
  */
 export const getTickerImage = (ticker: any): string => {
-  // Try all possible image field locations in the ticker data
+  // Try all possible image field locations in order of priority:
+  // 1. info.imageUrl — populated by CoinGecko enrichment or Guardis API
+  // 2. Additional Guardis/backend token image fields as fallback
   const possibleImages = [
     ticker?.info?.imageUrl,
     ticker?.info?.image_url,
@@ -20,42 +22,30 @@ export const getTickerImage = (ticker: any): string => {
     ticker?.imageUrl,
     ticker?.logo,
     ticker?.image,
-    // Additional fields for newly listed tokens
-    ticker?.logoUrl,
     ticker?.token_logo,
     ticker?.token_image,
+    ticker?.logo_uri,
+    ticker?.icon_url,
+    ticker?.avatar,
+    ticker?.profile_image
   ];
 
-  // Return the first non-null, non-undefined, non-empty image URL
+  // Return the first valid image URL
   for (const img of possibleImages) {
-    if (img && typeof img === 'string' && img.trim() !== '') {
+    if (img && typeof img === 'string' && img.trim() !== '' && isValidImageUrl(img)) {
       return img;
     }
   }
 
-  // If we have a token address, try DexScreener CDN first
-  const tokenAddress = ticker?.token_address || ticker?.base_token?.address || ticker?.contract_address;
-  if (tokenAddress) {
-    const chain = ticker?.chain_id?.toLowerCase() || ticker?.network?.toLowerCase() || 'solana';
-    return getDexScreenerImageUrl(tokenAddress, chain);
+  // Try CoinGecko URL from coingecko_id if stored on the token
+  const coingeckoId = ticker?.coingecko_id;
+  if (coingeckoId) {
+    return `https://assets.coingecko.com/coins/images/1/small/${coingeckoId}.png`;
   }
 
-  // Fallback to generated avatar with token symbol
+  // Final fallback: generated avatar with token symbol
   const symbol = ticker?.base_token?.symbol || ticker?.symbol || ticker?.ticker || 'Token';
-  return `https://ui-avatars.com/api/?name=${encodeURIComponent(symbol)}&background=random&color=fff&size=128`;
-};
-
-/**
- * Get DexScreener image URL for a token
- * This can be used as an img src with proper error handling
- */
-export const getDexScreenerImageUrl = (tokenAddress: string, chainId?: string): string => {
-  if (!tokenAddress) return '';
-  
-  // DexScreener CDN pattern - this is more reliable than API calls
-  // Format: https://dd.dexscreener.com/ds-data/tokens/[chain]/[address].png
-  const chain = chainId?.toLowerCase() || 'solana';
-  return `https://dd.dexscreener.com/ds-data/tokens/${chain}/${tokenAddress}.png`;
+  return getFallbackAvatar(symbol);
 };
 
 /**

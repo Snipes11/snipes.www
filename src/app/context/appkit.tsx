@@ -4,12 +4,8 @@ import { createAppKit } from "@reown/appkit/react";
 import { EthersAdapter } from "@reown/appkit-adapter-ethers";
 import {
   mainnet,
-  sepolia,
   solana,
-  solanaTestnet,
-  solanaDevnet,
   bsc,
-  bscTestnet,
 } from "@reown/appkit/networks";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
@@ -23,7 +19,6 @@ import {
   SolflareWalletAdapter,
 } from "@solana/wallet-adapter-wallets";
 import useAuthToken from "../utils/useAuthToken";
-import { IS_DEVNET } from "../utils/networkConfig";
 
 const solanaWeb3JsAdapter = new SolanaAdapter({
   wallets: [
@@ -47,10 +42,8 @@ const metadata = {
 };
 
 // 3. Create the AppKit instance
-// Networks are configured based on NEXT_PUBLIC_NETWORK_MODE env variable
-const networks = IS_DEVNET 
-  ? [sepolia, bscTestnet, solanaDevnet] // Devnet/Testnet networks
-  : [mainnet, bsc, solana]; // Mainnet networks
+// Mainnet networks only
+const networks = [mainnet, bsc, solana];
 
 createAppKit({
   adapters: [new EthersAdapter(), solanaWeb3JsAdapter],

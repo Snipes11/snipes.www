@@ -5,24 +5,27 @@ import { Button } from "@material-tailwind/react";
 
 interface TokenChartProps {
   pumpFunUrl?: string;
-  dexScreenerUrl?: string;
+  /** Guardis Finance chart embed URL — used for OHLC candlesticks & real-time data */
+  guardisUrl?: string;
   contract?: string;
   chainId?: string;
+  /** @deprecated pass guardisUrl instead */
+  dexScreenerUrl?: never;
 }
 
 export default function TokenChart({
   pumpFunUrl,
-  dexScreenerUrl,
+  guardisUrl,
   contract,
   chainId = "solana",
 }: TokenChartProps) {
   // Determine which charts are available
   const hasPumpFun = !!pumpFunUrl;
-  const hasDexScreener = !!dexScreenerUrl || !!contract;
+  // Guardis provides real-time OHLC + order book charts
+  const hasGuardis = !!guardisUrl || !!contract;
 
-  // Default to pump.fun if available, otherwise dexscreener
-  const [activeChart, setActiveChart] = useState<"pumpfun" | "dexscreener">(
-    hasPumpFun ? "pumpfun" : "dexscreener"
+  const [activeChart, setActiveChart] = useState<"pumpfun" | "guardis">(
+    hasPumpFun ? "pumpfun" : "guardis"
   );
 
   // Build chart URLs
@@ -30,14 +33,15 @@ export default function TokenChart({
     ? `${pumpFunUrl.replace("pump.fun/", "pump.fun/board/")}`
     : null;
 
-  const dexScreenerEmbedUrl = dexScreenerUrl
-    ? `${dexScreenerUrl}?embed=1&theme=dark&trades=0&info=0`
+  // Guardis Finance embed — OHLC candlesticks, real-time order book, exchange data
+  const guardisEmbedUrl = guardisUrl
+    ? `${guardisUrl}?embed=true&theme=dark`
     : contract
-    ? `https://dexscreener.com/${chainId}/${contract}?embed=1&theme=dark&trades=0&info=0`
+    ? `https://app.guardis.finance/chart/${chainId}/${contract}?embed=true&theme=dark`
     : null;
 
   // If no charts available, show message
-  if (!hasPumpFun && !hasDexScreener) {
+  if (!hasPumpFun && !hasGuardis) {
     return (
       <div className="flex items-center justify-center h-[600px] bg-gray-800 rounded-lg">
         <p className="text-gray-400">No chart available for this token</p>
@@ -48,7 +52,7 @@ export default function TokenChart({
   return (
     <div className="w-full">
       {/* Chart Toggle Buttons - Only show if both charts are available */}
-      {hasPumpFun && hasDexScreener && (
+      {hasPumpFun && hasGuardis && (
         <div className="flex gap-2 mb-4">
           <Button
             size="sm"
@@ -68,9 +72,9 @@ export default function TokenChart({
           </Button>
           <Button
             size="sm"
-            onClick={() => setActiveChart("dexscreener")}
+            onClick={() => setActiveChart("guardis")}
             className={`${
-              activeChart === "dexscreener"
+              activeChart === "guardis"
                 ? "bg-blue-600 text-white"
                 : "bg-gray-700 text-gray-300"
             }`}
@@ -80,7 +84,7 @@ export default function TokenChart({
             onResize={undefined}
             onResizeCapture={undefined}
           >
-            DexScreener Chart
+            Live Chart
           </Button>
         </div>
       )}
@@ -95,11 +99,11 @@ export default function TokenChart({
             sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
             allowFullScreen
           />
-        ) : activeChart === "dexscreener" && dexScreenerEmbedUrl ? (
+        ) : activeChart === "guardis" && guardisEmbedUrl ? (
           <iframe
-            src={dexScreenerEmbedUrl}
+            src={guardisEmbedUrl}
             className="absolute top-0 left-0 w-full h-full rounded-lg border-0"
-            title="DexScreener Chart"
+            title="Live Chart"
             allowFullScreen
           />
         ) : null}
@@ -107,7 +111,7 @@ export default function TokenChart({
 
       {/* Chart Source Label */}
       <div className="mt-2 text-center text-xs text-gray-500">
-        {activeChart === "pumpfun" ? "Powered by Pump.fun" : "Powered by DexScreener"}
+        {activeChart === "pumpfun" ? "Powered by Pump.fun" : "Powered by Guardis Finance"}
       </div>
     </div>
   );

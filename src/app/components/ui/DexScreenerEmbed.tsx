@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 
-export default function DexScreenerEmbed({
+export default function GuardisEmbed({
   chainId,
   pairAddress,
 }: {
@@ -35,7 +35,7 @@ export default function DexScreenerEmbed({
       }}
     >
       <iframe
-        src={`https://dexscreener.com/${chainId}/${pairAddress}?embed=1&loadChartSettings=0&info=0&chartDefaultOnMobile=1&chartTheme=dark&theme=dark&chartStyle=1&chartType=usd&interval=1D`}
+        src={`https://app.guardis.finance/chart/${chainId}/${pairAddress}?embed=true&theme=dark&interval=1D`}
         className="absolute w-full h-full top-0 left-0 border-0 rounded-lg"
         title="DexScreener Chart"
         allowFullScreen

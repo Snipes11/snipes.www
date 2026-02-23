@@ -162,7 +162,7 @@ export default function TokenListingCard({
                     >
                       {listing.ticker}
                     </Typography>
-                    <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 flex-shrink-0">
+                    <span className="text-xs px-2 py-0.5 rounded bg-tickerGreen/20 text-tickerGreen flex-shrink-0">
                       {listing.category}
                     </span>
                   </div>
@@ -225,7 +225,7 @@ export default function TokenListingCard({
                     target="_blank" 
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="text-gray-400 hover:text-blue-400 transition"
+                    className="text-gray-400 hover:text-tickerGreen transition"
                   >
                     <FaSquareXTwitter size={16} />
                   </a>
@@ -236,7 +236,7 @@ export default function TokenListingCard({
                     target="_blank" 
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="text-gray-400 hover:text-blue-400 transition"
+                    className="text-gray-400 hover:text-tickerGreen transition"
                   >
                     <FaTelegram size={16} />
                   </a>

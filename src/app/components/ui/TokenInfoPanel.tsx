@@ -131,13 +131,17 @@ export default function TokenInfoPanel({
     return `${address.slice(0, 6)}...${address.slice(-4)}`;
   };
 
-  const formatNumber = (num: number) => {
+  const formatNumber = (raw: number | string | null | undefined) => {
+    const num = Number(raw);
+    if (!raw || isNaN(num)) return "$0.00";
     if (num >= 1000000) return `$${(num / 1000000).toFixed(2)}M`;
     if (num >= 1000) return `$${(num / 1000).toFixed(1)}K`;
     return `$${num.toFixed(2)}`;
   };
 
-  const formatPercentage = (value: number) => {
+  const formatPercentage = (raw: number | string | null | undefined) => {
+    const value = Number(raw);
+    if (!raw || isNaN(value)) return "0.00%";
     const formatted = value > 0 ? `+${value.toFixed(2)}%` : `${value.toFixed(2)}%`;
     return formatted;
   };

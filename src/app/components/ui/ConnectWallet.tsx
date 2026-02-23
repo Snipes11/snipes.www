@@ -14,7 +14,10 @@ export default function ConnectWallet() {
           </div>
           <button
             onClick={() => open({ view: 'Account' })}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded"
+            className="text-white px-4 py-2 rounded transition-colors"
+            style={{ backgroundColor: '#5EC222' }}
+            onMouseEnter={(e) => e.target.style.backgroundColor = '#46961B'}
+            onMouseLeave={(e) => e.target.style.backgroundColor = '#5EC222'}
           >
             Account
           </button>
@@ -28,7 +31,10 @@ export default function ConnectWallet() {
       ) : (
         <button
           onClick={() => open()}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded"
+          className="text-white px-4 py-2 rounded transition-colors"
+          style={{ backgroundColor: '#5EC222' }}
+          onMouseEnter={(e) => e.target.style.backgroundColor = '#46961B'}
+          onMouseLeave={(e) => e.target.style.backgroundColor = '#5EC222'}
         >
           Connect Wallet
         </button>

@@ -1,0 +1,353 @@
+/* =============================================== */
+/* Trading Chart Styles */
+/* =============================================== */
+
+/* Chart Widget Container */
+.chart-widget {
+  background: #1a1a1a;
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid #2a2e39;
+  position: relative;
+}
+
+/* Price Ticker */
+.price-ticker {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: #222;
+  border-radius: 8px;
+  border: 1px solid #2a2e39;
+}
+
+.price-ticker.loading {
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ticker-skeleton {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skeleton-line {
+  height: 20px;
+  background: linear-gradient(90deg, #2a2e39 0%, #3a3e49 50%, #2a2e39 100%);
+  background-size: 200% 100%;
+  animation: skeleton-loading 1.5s infinite;
+  border-radius: 4px;
+}
+
+.skeleton-line.short {
+  width: 60%;
+  height: 16px;
+}
+
+@keyframes skeleton-loading {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.price-ticker.error {
+  background: #2a1a1a;
+  border-color: #ff4444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+}
+
+.error-text {
+  color: #ff8888;
+  font-size: 14px;
+}
+
+.ticker-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.ticker-symbol {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  text-transform: uppercase;
+}
+
+.ticker-price {
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff;
+  font-family: 'Courier New', monospace;
+}
+
+.ticker-change {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ticker-change.positive {
+  background: rgba(0, 255, 136, 0.1);
+  color: #00ff88;
+}
+
+.ticker-change.negative {
+  background: rgba(255, 68, 68, 0.1);
+  color: #ff4444;
+}
+
+.change-arrow {
+  font-size: 14px;
+}
+
+.ticker-info {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.info-item {
+  display: flex;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.info-label {
+  color: #8f96a3;
+}
+
+.info-value {
+  color: #d1d4dc;
+  font-weight: 600;
+}
+
+/* Timeframe Selector */
+.chart-timeframes {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 8px;
+  background: #222;
+  border-radius: 8px;
+  flex-wrap: wrap;
+}
+
+.timeframe-btn {
+  padding: 6px 14px;
+  background: transparent;
+  border: 1px solid #2a2e39;
+  border-radius: 6px;
+  color: #8f96a3;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.timeframe-btn:hover {
+  background: #2a2e39;
+  color: #d1d4dc;
+  border-color: #3a3e49;
+}
+
+.timeframe-btn.active {
+  background: #5EC222;
+  color: white;
+  border-color: #5EC222;
+}
+
+/* Trading Chart Container */
+.trading-chart {
+  position: relative;
+  width: 100%;
+  min-height: 300px;
+}
+
+.chart-container {
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #1a1a1a;
+}
+
+/* Chart Loading State */
+.chart-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: #8f96a3;
+  font-size: 14px;
+  z-index: 10;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #2a2e39;
+  border-top-color: #5EC222;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Chart Error State */
+.chart-error {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 16px 24px;
+  background: rgba(255, 68, 68, 0.1);
+  border: 1px solid #ff4444;
+  border-radius: 8px;
+  color: #ff8888;
+  font-size: 14px;
+  z-index: 10;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .chart-widget {
+    padding: 12px;
+  }
+
+  .ticker-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .ticker-price {
+    font-size: 20px;
+  }
+
+  .chart-timeframes {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+
+  .chart-timeframes::-webkit-scrollbar {
+    display: none;
+  }
+
+  .timeframe-btn {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .ticker-symbol {
+    font-size: 16px;
+  }
+
+  .ticker-price {
+    font-size: 18px;
+  }
+
+  .chart-widget {
+    padding: 8px;
+  }
+}
+
+/* Integration with Token Cards */
+.token-card .chart-widget {
+  margin-top: 16px;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.token-card .price-ticker {
+  display: none; /* Hide in cards, show full ticker on detail pages */
+}
+
+.token-card .chart-timeframes {
+  background: rgba(0, 0, 0, 0.3);
+  padding: 6px;
+}
+
+/* Mini Chart Variant */
+.chart-widget.mini {
+  padding: 8px;
+}
+
+.chart-widget.mini .chart-timeframes {
+  display: none;
+}
+
+.chart-widget.mini .price-ticker {
+  padding: 8px;
+  margin-bottom: 8px;
+}
+
+.chart-widget.mini .ticker-main {
+  gap: 8px;
+}
+
+.chart-widget.mini .ticker-price {
+  font-size: 18px;
+}
+
+/* Token Card with Chart */
+.token-card-with-chart {
+  position: relative;
+}
+
+.token-card-with-chart .token-card {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.token-chart-section {
+  background: #1a1a1a;
+  border: 1px solid #f0f0f0;
+  border-top: none;
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 16px;
+  padding: 16px;
+  margin-top: -1px;
+}
+
+.token-card-with-chart:hover .token-chart-section {
+  border-color: #e0e0e0;
+}
+
+/* Chart in card actions */
+.token-card .btn-secondary[data-chart-toggle] {
+  position: relative;
+}
+
+.token-card .btn-secondary[data-chart-toggle].active {
+  background: #5EC222;
+  color: white;
+  border-color: #5EC222;
+}

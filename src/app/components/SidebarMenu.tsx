@@ -10,8 +10,9 @@ import {
   MdRemoveRedEye,
   MdAddCircle,
 } from "react-icons/md";
+import { FaWallet } from "react-icons/fa";
 import { RiAdvertisementFill } from "react-icons/ri";
-import { FaHotjar } from "react-icons/fa";
+import { FaHotjar, FaInfoCircle } from "react-icons/fa";
 import { MdPerson } from "react-icons/md";
 import { RxHamburgerMenu } from "react-icons/rx";
 import SidebarButton from "./ui/ButtonSidebar";
@@ -79,6 +80,11 @@ export function SidebarWithBurgerMenu() {
               text="Dashboard"
               link="dashboard"
             />
+            <SidebarButton
+              icon={<FaWallet />}
+              text="Portfolio"
+              link="portfolio"
+            />
             {/* <SidebarButton icon={<MdPerson />} text="My Profile" /> */}
             <SidebarButton
               icon={<MdRemoveRedEye />}
@@ -100,6 +106,11 @@ export function SidebarWithBurgerMenu() {
                 icon={<FaHotjar />}
                 text="Boost Ticker"
                 link="pay/trending"
+              />
+              <SidebarButton
+                icon={<FaInfoCircle />}
+                text="Enhanced Token Info"
+                link="pay/token-info"
               />
               <SidebarButton icon={<MdLogout />} text="Logout" color="red" />
             </SidebarSection>

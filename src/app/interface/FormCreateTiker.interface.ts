@@ -6,7 +6,7 @@ export default interface FormCreateTiker {
   network: string;
   contract: string;
   chartKey: string;
-  dexScreenerUrl: string;
+  chartUrl: string;
   launchDate: string;
   description: string;
   logoUrl: string;

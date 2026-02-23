@@ -21,7 +21,6 @@ export default function Footer() {
 
   const menuLinks = [
     { name: "Boost Ticker", link: "/pay/trending" },
-    { name: "Loved Tickers", link: "/loved-tickers" },
     { name: "Watchlist", link: "/watchlist" },
     { name: "Boost Visibility", link: "/pay/ads" },
   ];
@@ -33,7 +32,7 @@ export default function Footer() {
         {/* Left Section: Logo and Icons */}
         <div className="flex flex-col items-center lg:items-start space-y-4">
           {/* Logo */}
-          <Typography className="text-green-400 text-2xl font-bold flex items-center">
+          <Typography className="text-2xl font-bold flex items-center" style={{ color: '#5EC222' }}>
             TICKER <span className="text-white">BOOSTER</span>
           </Typography>
           {/* Icons */}
@@ -56,7 +55,10 @@ export default function Footer() {
               <Link
                 key={index}
                 href={link}
-                className="text-sm text-green-400 hover:text-green-300 cursor-pointer"
+                className="text-sm cursor-pointer transition-colors"
+                style={{ color: '#5EC222' }}
+                onMouseEnter={(e) => (e.target as HTMLElement).style.color = '#46961B'}
+                onMouseLeave={(e) => (e.target as HTMLElement).style.color = '#5EC222'}
               >
                 {name}
               </Link>
@@ -69,7 +71,7 @@ export default function Footer() {
           <Button className="border border-white flex flex-col items-center space-y-1 text-sm text-white py-2 px-4" style={{ backgroundColor: '#1D1C23' }}>
             <div className="flex items-center space-x-2">
               <GrTools className="text-2xl translate-y-1" />
-              <span className="text-tickerGreen text-xs">
+              <span className="text-xs" style={{ color: '#5EC222' }}>
                 Developers, Founders, Creators
               </span>
             </div>
@@ -79,7 +81,7 @@ export default function Footer() {
           <Button className="border border-white flex flex-col items-center space-y-1 text-sm text-white py-2 px-4" style={{ backgroundColor: '#1D1C23' }}>
             <div className="flex items-center space-x-2">
               <FaHandshake className="text-2xl translate-y-1" />
-              <span className="text-tickerGreen text-xs">
+              <span className="text-xs" style={{ color: '#5EC222' }}>
                 Supporters, Founders, Creators
               </span>
             </div>

@@ -6,7 +6,6 @@ import axios from "axios";
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import { Typography } from "@material-tailwind/react";
-import HotTickersBanner from "@/app/components/HotTickersBanner";
 import Ads from "@/app/components/Ads";
 import TokenInfoPanel from "@/app/components/ui/TokenInfoPanel";
 import SmartChartEmbed from "@/app/components/ui/SmartChartEmbed";
@@ -33,8 +32,8 @@ interface TokenListing {
   logoUrl?: string;
   logo_url?: string;
   pumpFunUrl?: string;
-  dexScreenerUrl?: string;
-  dex_screener_url?: string;
+  chartUrl?: string;
+  chart_url?: string;
   cgUrl?: string;
   coinGeckoId?: string;
   twitterUrl?: string;
@@ -62,7 +61,7 @@ export default function TokenListingPage() {
     },
   });
 
-  // Fetch live pair details from DexScreener if we have the contract
+  // Fetch live pair details if we have the contract
   const { pairDetails: livePairDetails } = usePairDetails(
     listing?.network?.toLowerCase() || "solana",
     listing?.contract || ""
@@ -74,6 +73,7 @@ export default function TokenListingPage() {
     price_usd: listing?.trading_data?.price_usd,
     market_cap: listing?.trading_data?.market_cap,
     fdv: listing?.trading_data?.fdv,
+    category: listing?.category,
     // Parse JSON strings from trading_data
     volume: listing?.trading_data?.volume ? (() => {
       try {
@@ -158,23 +158,35 @@ export default function TokenListingPage() {
   return (
     <div style={{ backgroundColor: "#0C0C0D" }} className="text-white min-h-screen">
       <Header />
-      <HotTickersBanner />
       <Ads placement="top" />
 
       <div className="flex flex-col lg:flex-row gap-4 px-2 lg:px-6 mb-2">
         {/* Chart Column */}
         <div className="w-full lg:w-3/4">
           <div className="relative p-2 rounded-lg" style={{ backgroundColor: '#1C1C22' }}>
-            {listing.dex_screener_url ? (
+            {listing.contract || listing.token_address ? (
               <iframe
-                src={`${listing.dex_screener_url}?embed=1&theme=dark&trades=0&info=0`}
+                src={`https://app.guardis.finance/chart/solana/${listing.contract || listing.token_address}?embed=true&theme=dark&interval=5m`}
                 className="w-full h-[600px] border-0 rounded-lg"
-                title="DexScreener Chart"
+                title="Guardis Chart"
+                allow="fullscreen"
+              />
+            ) : listing.chart_url ? (
+              <iframe
+                src={`${listing.chart_url}?embed=1&theme=dark&trades=0&info=0`}
+                className="w-full h-[600px] border-0 rounded-lg"
+                title="Chart"
               />
             ) : (
               <div className="flex flex-col items-center justify-center h-[600px]">
-                <div className="text-gray-400 mb-2">No chart available for this token</div>
-                <div className="text-gray-500 text-sm">Chart data may not be available yet for newly listed tokens</div>
+                <div className="text-red-400 text-lg mb-4">📊 Chart Currently Unavailable</div>
+                <div className="text-gray-400 mb-2 text-center">This token may be too new to have sufficient trading data for chart display.</div>
+                <div className="text-gray-500 text-sm text-center max-w-md">
+                  Charts require active trading and liquidity. New tokens typically need several transactions before chart data becomes available.
+                </div>
+                <div className="mt-4 px-4 py-2 bg-blue-900/20 border border-blue-500/30 rounded-lg text-blue-300 text-sm">
+                  💡 Try refreshing in a few minutes or check back later
+                </div>
               </div>
             )}
           </div>

@@ -67,7 +67,7 @@ export function useSolTransaction(
   const isProcessingRef = useRef(false);
 
   const handleTransaction = useCallback(
-    async (amount: number, useDevnet: boolean = IS_DEVNET): Promise<string | null> => {
+    async (amount: number, useDevnet: boolean = false): Promise<string | null> => {
       // === RESUBMISSION PREVENTION ===
       
       // Check 1: Prevent concurrent transactions

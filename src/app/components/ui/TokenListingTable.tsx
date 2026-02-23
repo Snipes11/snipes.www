@@ -56,25 +56,67 @@ export default function TokenListingTable({
   const [liveData, setLiveData] = useState<Record<string, DexData>>({});
   const router = useRouter();
 
-  // Fetch live data from DexScreener for each token, but also use stored trading_data as fallback
+  // Fetch live data from CoinGecko for each token, using stored trading_data as fallback
+  // Guardis API is used for real-time order book & OHLC candles in dedicated chart routes.
   useEffect(() => {
     if (!listings || listings.length === 0) return;
 
+    const CG_PLATFORM_MAP: Record<string, string> = {
+      ethereum: 'ethereum', eth: 'ethereum',
+      bsc: 'binance-smart-chain', bnb: 'binance-smart-chain',
+      solana: 'solana', sol: 'solana', base: 'base',
+    };
+    const CG_BASE = 'https://api.coingecko.com/api/v3';
+    const CG_HEADERS = { Accept: 'application/json', 'User-Agent': 'TickerBooster/1.0' };
+
     const fetchLiveData = async () => {
-      const dataPromises = listings.map(async (listing) => {
-        // First try to get live data from DexScreener
+      // Batch CoinGecko lookups by platform
+      const byPlatform = new Map<string, TokenListing[]>();
+      for (const listing of listings) {
+        const net = listing.network?.toLowerCase() || 'solana';
+        const platform = CG_PLATFORM_MAP[net] ?? 'solana';
+        if (!byPlatform.has(platform)) byPlatform.set(platform, []);
+        byPlatform.get(platform)!.push(listing);
+      }
+
+      const liveMap: Record<string, DexData> = {};
+
+      for (const [platform, group] of byPlatform) {
+        const addresses = group
+          .map(l => l.contract_address || l.contract)
+          .filter(Boolean) as string[];
+        if (addresses.length === 0) continue;
         try {
-          const contractAddr = listing.contract_address || listing.contract;
-          if (contractAddr) {
-            const response = await axios.get(
-              `https://api.dexscreener.com/latest/dex/pairs/${listing.network.toLowerCase()}/${contractAddr}`
-            );
-            if (response.data && response.data.pair) {
-              return { contract: contractAddr, data: response.data.pair, isLive: true };
-            }
+          const priceRes = await axios.get(`${CG_BASE}/simple/token_price/${platform}`, {
+            params: {
+              contract_addresses: addresses.join(','),
+              vs_currencies: 'usd',
+              include_market_cap: true,
+              include_24hr_vol: true,
+              include_24hr_change: true,
+            },
+            timeout: 10000,
+            headers: CG_HEADERS,
+          });
+          for (const [addr, data] of Object.entries(priceRes.data as Record<string, any>)) {
+            liveMap[addr.toLowerCase()] = {
+              price_usd: data.usd != null ? String(data.usd) : undefined,
+              market_cap: data.usd_market_cap ?? undefined,
+              volume: { h24: data.usd_24h_vol ?? 0 },
+              liquidity: { usd: 0 },
+              price_change: { h24: data.usd_24h_change ?? 0, m5: 0, h1: 0, h6: 0 },
+              txns: { h24: { buys: 0, sells: 0 } },
+            };
           }
-        } catch (error) {
-          console.log(`No live DEX data for ${listing.ticker}, using stored data`);
+        } catch (e) {
+          console.warn(`⚠️ CoinGecko fetch failed for ${platform}:`, e);
+        }
+      }
+
+      const dataPromises = listings.map(async (listing) => {
+        const contractAddr = (listing.contract_address || listing.contract || '').toLowerCase();
+        if (contractAddr && liveMap[contractAddr]) {
+          return { contract: listing.contract_address || listing.contract || '', data: liveMap[contractAddr], isLive: true };
         }
         
         // Use already parsed data from useTokenListings instead of trying to parse again
@@ -96,7 +138,6 @@ export default function TokenListingTable({
           console.log(`Using pre-parsed data for ${listing.ticker}:`, storedData);
           return { contract: listing.contract_address || listing.contract || '', data: storedData, isLive: false };
         }
-        
         return { contract: listing.contract_address || listing.contract || '', data: null, isLive: false };
       });
 
@@ -111,8 +152,8 @@ export default function TokenListingTable({
     };
 
     fetchLiveData();
-    // Refresh every 30 seconds (but stored data won't change)
-    const interval = setInterval(fetchLiveData, 30000);
+    // CoinGecko free tier — refresh every 60 seconds
+    const interval = setInterval(fetchLiveData, 60000);
     return () => clearInterval(interval);
   }, [listings]);
 

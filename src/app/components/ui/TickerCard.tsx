@@ -65,10 +65,10 @@ export default function TickerCard({
               <img
                 src={getTickerImage(ticker)}
                 onError={(e) => {
-                  // Try DexScreener CDN first
-                  if (ticker?.token_address && !e.currentTarget.src.includes('dexscreener')) {
+                  // Generate fallback avatar
+                  if (ticker?.token_address) {
                     const chain = ticker?.chain_id?.toLowerCase() || 'solana';
-                    e.currentTarget.src = `https://dd.dexscreener.com/ds-data/tokens/${chain}/${ticker.token_address}.png`;
+                    e.currentTarget.src = `https://ui-avatars.com/api/?name=${ticker?.base_token?.symbol || 'T'}&background=random&color=fff&size=128`;
                   } else {
                     // Final fallback to generated avatar
                     e.currentTarget.src = `https://ui-avatars.com/api/?name=${ticker.base_token.symbol || 'Token'}&background=random&color=fff&size=128`;

@@ -46,7 +46,10 @@ export default function MobileWalletConnection() {
       {isConnected ? (
         <Button
           onClick={() => open({ view: 'Account' })}
-          className="bg-tickerGreen hover:bg-tickerGreenHover text-black font-semibold px-4 py-2 text-sm"
+          className="text-black font-semibold px-4 py-2 text-sm"
+          style={{ backgroundColor: '#5EC222', color: 'white' }}
+          onMouseEnter={(e) => (e.target as HTMLElement).style.backgroundColor = '#46961B'}
+          onMouseLeave={(e) => (e.target as HTMLElement).style.backgroundColor = '#5EC222'}
           style={{ minHeight: '44px', fontSize: '16px' }}
           placeholder={undefined}
           onPointerEnterCapture={undefined}

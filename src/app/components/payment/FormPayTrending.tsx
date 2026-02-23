@@ -1,11 +1,10 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 import { useState } from "react";
-import { Input, Button, Select, Option, Card, CardBody, Chip } from "@material-tailwind/react";
+import { Input, Select, Option } from "@material-tailwind/react";
 import { number, object, string } from "yup";
 import { useFormik } from "formik";
 import { GetAlert } from "../ui/GetAlert";
-import { GetAlertInterface } from "@/app/interface/GetAlert.interface";
 import { useAppKit, useAppKitAccount, useAppKitProvider } from "@reown/appkit/react";
 import {
   useAppKitConnection,
@@ -16,16 +15,22 @@ import usePrices from "@/app/utils/usePrices";
 import useCreateTrending from "@/app/utils/useCreateTrending";
 import InputFetchPairs from "../ui/InputFetchPairs";
 import { useSolTransaction } from "@/app/utils/useSolTransaction";
-import { FaRocket, FaFire, FaClock, FaCheckCircle } from "react-icons/fa";
+import { FaRocket, FaClock, FaCheckCircle } from "react-icons/fa";
+
+type AlertState = {
+  message: string;
+  type: "error" | "success";
+  open: boolean;
+};
 
 export default function FormPayAds({
   affiliate_uuid,
 }: {
   affiliate_uuid: string;
 }) {
-  const [alert, setAlert] = useState<GetAlertInterface>({
+  const [alert, setAlert] = useState<AlertState>({
     message: "",
-    type: "",
+    type: "success",
     open: false,
   });
   const [currentNetwork, setCurrentNetwork] = useState<
@@ -64,19 +69,11 @@ export default function FormPayAds({
     },
     validationSchema: formSchema,
     onSubmit: async (values) => {
-      console.log("Form submitted with values:", values);
       await handlePayment(values);
     },
   });
 
   async function handlePayment(values: FormPayTrendingInterface) {
-    console.log("=== HANDLE PAYMENT CALLED ===");
-    console.log("Values:", values);
-    console.log("Address:", address);
-    console.log("isConnected:", isConnected);
-    console.log("walletProvider:", walletProvider ? "Available" : "NOT AVAILABLE");
-    console.log("walletProvider.publicKey:", walletProvider?.publicKey?.toString() || "NOT FOUND");
-    
     if (!address || !isConnected) {
       setAlert({
         message: "No wallet connected",
@@ -119,27 +116,9 @@ export default function FormPayAds({
           if (!walletProvider?.publicKey) {
             throw new Error("Wallet not properly connected. Please try reconnecting.");
           }
-          console.log("=== CALLING HANDLE TRANSACTION ===");
-          console.log("Amount:", values.amount);
-          console.log("Connection:", connection);
-          console.log("WalletProvider:", walletProvider);
           const transactionSignature = await handleTransaction(values.amount);
-          console.log("Transaction signature received:", transactionSignature);
 
           if (transactionSignature) {
-            console.log("Sending boost data to backend:", {
-              chain_id: values.chain_id,
-              pair_address: values.pair_address,
-              wallet_address: walletProvider.publicKey.toString(),
-              amount: values.amount,
-              currency: values.currency,
-              boost_end_timestamp: new Date(
-                Number(values.boost_end_timestamp)
-              ).toISOString(),
-              txhash: transactionSignature,
-              affiliate_uuid: affiliate_uuid || null,
-            });
-
             const response = await createTrending({
               chain_id: values.chain_id,
               pair_address: values.pair_address,
@@ -152,8 +131,6 @@ export default function FormPayAds({
               txhash: transactionSignature,
               affiliate_uuid: affiliate_uuid || null,
             });
-
-            console.log("Backend response:", response);
 
             if (response.status === 200) {
               setAlert({
@@ -190,7 +167,6 @@ export default function FormPayAds({
           });
       }
     } catch (error: any) {
-      console.error("Boost creation error:", error);
       
       let errorMessage = "Failed to create boost. ";
       
@@ -269,27 +245,6 @@ export default function FormPayAds({
                           formik.values.chain_id === "sol" || 
                           !formik.values.chain_id; // Allow if no chain_id yet
 
-  // Debug wallet connection
-  console.log("Wallet Connection Status:", {
-    isConnected,
-    address,
-    hasWalletProvider: !!walletProvider,
-    walletPublicKey: walletProvider?.publicKey?.toString(),
-    hasConnection: !!connection,
-    connectionEndpoint: (connection as any)?._rpcEndpoint || "unknown"
-  });
-  
-  // Debug form values
-  console.log("Form Values:", {
-    chain_id: formik.values.chain_id,
-    pair_address: formik.values.pair_address,
-    coin_name: formik.values.coin_name,
-    amount: formik.values.amount,
-    hasSelectedToken,
-    hasSelectedDuration,
-    isSolanaNetwork
-  });
-
   return (
     <form onSubmit={formik.handleSubmit} className="space-y-6">
       {/* Wallet Connection Warning */}
@@ -308,50 +263,10 @@ export default function FormPayAds({
         </div>
       )}
 
-      {/* Devnet Network Warning */}
-      {isConnected && walletProvider && (
-        <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-4">
-          <div className="flex items-start gap-3">
-            <div className="text-blue-500 text-2xl">🔵</div>
-            <div>
-              <h3 className="text-blue-500 font-bold mb-1">Devnet Mode Active</h3>
-              <p className="text-gray-300 text-sm mb-2">
-                Make sure your Phantom wallet is set to <strong className="text-white">Devnet</strong> to complete transactions:
-              </p>
-              <ol className="text-gray-300 text-xs space-y-1 ml-4 list-decimal">
-                <li>Open Phantom wallet</li>
-                <li>Click Settings (gear icon)</li>
-                <li>Go to "Developer Settings"</li>
-                <li>Enable "Testnet Mode"</li>
-                <li>Select "Devnet" from dropdown</li>
-                <li>Refresh this page and reconnect wallet</li>
-              </ol>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Header with benefits */}
-      <div className="bg-gradient-to-r from-orange-500/10 to-red-500/10 border border-orange-500/30 rounded-lg p-4 mb-6">
-        <div className="flex items-start gap-3">
-          <FaRocket className="text-orange-500 text-2xl mt-1 flex-shrink-0" />
-          <div>
-            <h3 className="text-white font-bold text-lg mb-2">Boost Your Token to Trending</h3>
-            <ul className="text-gray-300 text-sm space-y-1">
-              <li>• Featured in the Trending section on homepage</li>
-              <li>• Increased visibility to thousands of users</li>
-              <li>• Instant activation after payment</li>
-              <li>• Choose boost duration from 12 hours to 7 days</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
       {/* Step 1: Select Token */}
-      <Card style={{ backgroundColor: '#1C1C22' }} className="border border-gray-700" placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}}>
-        <CardBody placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}}>
+      <div className="bg-[#1C1C22] border border-gray-700/60 rounded-2xl p-6">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center font-bold">1</div>
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-white font-bold text-sm shadow-lg shadow-orange-500/30">1</div>
             <h3 className="text-white font-bold text-lg">Select Your Token</h3>
             {hasSelectedToken && <FaCheckCircle className="text-green-500 ml-auto" />}
           </div>
@@ -376,14 +291,12 @@ export default function FormPayAds({
               </div>
             </div>
           )}
-        </CardBody>
-      </Card>
+      </div>
 
       {/* Step 2: Choose Duration */}
-      <Card style={{ backgroundColor: '#1C1C22' }} className="border border-gray-700" placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}}>
-        <CardBody placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}}>
+      <div className="bg-[#1C1C22] border border-gray-700/60 rounded-2xl p-6">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center font-bold">2</div>
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-white font-bold text-sm shadow-lg shadow-orange-500/30">2</div>
             <h3 className="text-white font-bold text-lg">Choose Boost Duration</h3>
             {hasSelectedDuration && <FaCheckCircle className="text-green-500 ml-auto" />}
           </div>
@@ -398,47 +311,33 @@ export default function FormPayAds({
                   handleBoostDurationChange(option.label);
                   formik.setFieldValue("amount", option.amount);
                 }}
-                className={`p-4 rounded-lg border-2 transition-all hover:scale-105 ${
+                className={`relative p-5 rounded-xl border-2 transition-all duration-200 hover:scale-105 focus:outline-none ${
                   formik.values.amount === option.amount
-                    ? 'border-orange-500 bg-orange-500/20'
-                    : 'border-gray-700 bg-gray-800/50 hover:border-orange-500/50'
+                    ? 'border-orange-500 bg-gradient-to-b from-orange-500/20 to-orange-500/5 shadow-lg shadow-orange-500/20'
+                    : 'border-gray-700 bg-gray-800/40 hover:border-orange-400/50 hover:bg-gray-800/60'
                 }`}
               >
-                <div className="text-center">
-                  <FaClock className="text-orange-500 text-2xl mx-auto mb-2" />
-                  <p className="text-white font-bold text-lg">{option.label}</p>
-                  <p className="text-orange-400 font-bold text-xl mt-2">{option.amount} SOL</p>
-                  <p className="text-gray-400 text-xs mt-1">~${(option.amount * 100).toFixed(2)} USD</p>
+                {option.label === '1 day' && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                    <span className="bg-gradient-to-r from-orange-500 to-red-500 text-white text-xs font-bold px-3 py-0.5 rounded-full shadow">
+                      🔥 Most Popular
+                    </span>
+                  </div>
+                )}
+                <div className="text-center pt-1">
+                  <FaClock className={`text-2xl mx-auto mb-2 ${ option.label === '1 day' ? 'text-orange-400' : 'text-gray-400'}`} />
+                  <p className="text-white font-bold text-base">{option.label}</p>
+                  <p className="text-orange-400 font-black text-2xl mt-2">{option.amount}</p>
+                  <p className="text-gray-400 text-xs font-medium">SOL</p>
                 </div>
               </button>
             ))}
-            
-            {/* Dev test option */}
-            <button
-              type="button"
-              onClick={() => {
-                formik.setFieldValue("amount", 0.00001);
-                formik.setFieldValue("boost_end_timestamp", Date.now() + 12 * 60 * 60 * 1000);
-              }}
-              className={`p-4 rounded-lg border-2 transition-all hover:scale-105 ${
-                formik.values.amount === 0.00001
-                  ? 'border-green-500 bg-green-500/20'
-                  : 'border-gray-700 bg-gray-800/50 hover:border-green-500/50'
-              }`}
-            >
-              <div className="text-center">
-                <FaRocket className="text-green-500 text-2xl mx-auto mb-2" />
-                <p className="text-white font-bold text-sm">DEV TEST</p>
-                <p className="text-green-400 font-bold text-xl mt-2">0.00001 SOL</p>
-                <p className="text-gray-400 text-xs mt-1">Testing only</p>
-              </div>
-            </button>
           </div>
 
           {getBoostEndDate() && (
             <div className="mt-4 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
               <p className="text-sm text-gray-300">
-                <FaClock className="inline mr-2 text-blue-400" />
+                <FaClock className="inline mr-2 text-tickerGreen" />
                 Your boost will be active until: <span className="text-white font-semibold">{getBoostEndDate()}</span>
               </p>
             </div>
@@ -447,27 +346,27 @@ export default function FormPayAds({
           {formik.touched.boost_end_timestamp && formik.errors.boost_end_timestamp && (
             <p className="text-red-500 text-sm mt-2">{formik.errors.boost_end_timestamp}</p>
           )}
-        </CardBody>
-      </Card>
+      </div>
 
       {/* Step 3: Payment Network */}
-      <Card style={{ backgroundColor: '#1C1C22' }} className="border border-gray-700" placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}}>
-        <CardBody placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}}>
+      <div className="bg-[#1C1C22] border border-gray-700/60 rounded-2xl p-6">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center font-bold">3</div>
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-white font-bold text-sm shadow-lg shadow-orange-500/30">3</div>
             <h3 className="text-white font-bold text-lg">Payment Network</h3>
           </div>
           <p className="text-gray-400 text-sm mb-4">Solana network for fast and low-cost transactions</p>
           
           <div className="flex gap-4">
-            <div className="flex-1 p-4 rounded-lg border-2 border-purple-500 bg-purple-500/20">
+            <div className="flex-1 p-4 rounded-xl border-2 border-purple-500/60 bg-gradient-to-r from-purple-500/10 to-violet-500/10">
               <div className="flex items-center gap-3">
-                <img src={solLogo} alt="Solana" className="w-8 h-8 rounded-full" />
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-violet-600 flex items-center justify-center shadow-lg shadow-purple-500/30">
+                  <img src={solLogo} alt="Solana" className="w-6 h-6" />
+                </div>
                 <div className="flex-1">
                   <p className="text-white font-bold">Solana</p>
-                  <p className="text-gray-400 text-xs">Fast & Low Fees</p>
+                  <p className="text-gray-400 text-xs">Fast &amp; Low Fees</p>
                 </div>
-                <Chip value="Active" className="bg-green-500" size="sm" />
+                <span className="bg-green-500/20 text-green-400 border border-green-500/40 text-xs font-bold px-2.5 py-1 rounded-full">✓ Active</span>
               </div>
             </div>
           </div>
@@ -475,60 +374,51 @@ export default function FormPayAds({
           {formik.touched.currency && formik.errors.currency && (
             <p className="text-red-500 text-sm mt-2">{formik.errors.currency}</p>
           )}
-        </CardBody>
-      </Card>
+      </div>
 
       {/* Final Summary and Payment */}
       {hasSelectedToken && hasSelectedDuration && (
-        <Card style={{ backgroundColor: '#1C1C22' }} className="border-2 border-orange-500" placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}}>
-          <CardBody placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}}>
-            <h3 className="text-white font-bold text-lg mb-4">Boost Summary</h3>
-            <div className="space-y-3">
-              <div className="flex justify-between items-center">
-                <span className="text-gray-400">Token:</span>
-                <span className="text-white font-semibold">{selectedToken}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-400">Duration:</span>
-                <span className="text-white font-semibold">
-                  {boostOptions.find((opt: any) => opt.amount === formik.values.amount)?.label || 'DEV TEST'}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-400">Network:</span>
-                <span className="text-white font-semibold">Solana</span>
-              </div>
-              <div className="h-px bg-gray-700 my-2"></div>
-              <div className="flex justify-between items-center text-lg">
-                <span className="text-gray-400">Total Cost:</span>
-                <span className="text-orange-400 font-bold">{formik.values.amount} SOL</span>
-              </div>
+        <div className="rounded-xl border-2 border-orange-500/60 bg-gradient-to-b from-orange-500/10 to-transparent p-6">
+          <h3 className="text-white font-bold text-base mb-4 flex items-center gap-2">
+            <FaCheckCircle className="text-green-400" /> Order Summary
+          </h3>
+          <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <span className="text-gray-400 text-sm">Token</span>
+              <span className="text-white font-semibold text-sm">{selectedToken}</span>
             </div>
-          </CardBody>
-        </Card>
+            <div className="flex justify-between items-center">
+              <span className="text-gray-400 text-sm">Duration</span>
+              <span className="text-white font-semibold text-sm">
+                {boostOptions.find((opt: any) => opt.amount === formik.values.amount)?.label || '—'}
+              </span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-gray-400 text-sm">Network</span>
+              <span className="text-white font-semibold text-sm">Solana</span>
+            </div>
+            <div className="h-px bg-gradient-to-r from-transparent via-orange-500/40 to-transparent my-1"></div>
+            <div className="flex justify-between items-center">
+              <span className="text-white font-bold">Total</span>
+              <span className="text-orange-400 font-black text-xl">{formik.values.amount} SOL</span>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Action Button */}
       {isConnected ? (
-        <Button
+        <button
           type="button"
-          className="bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 w-full text-lg py-4 font-bold cursor-pointer"
+          className={`w-full py-4 px-6 rounded-xl font-bold text-lg text-white transition-all duration-200 focus:outline-none ${
+            formik.isSubmitting || loading || !hasSelectedToken || !hasSelectedDuration || !isSolanaNetwork
+              ? 'bg-gray-700 cursor-not-allowed opacity-60'
+              : 'bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 shadow-lg shadow-orange-500/30 hover:shadow-orange-500/50 hover:scale-[1.02] cursor-pointer'
+          }`}
           disabled={formik.isSubmitting || loading || !hasSelectedToken || !hasSelectedDuration || !isSolanaNetwork}
-          placeholder=""
-          onPointerEnterCapture={() => {}}
-          onPointerLeaveCapture={() => {}}
           onClick={async (e) => {
             e.preventDefault();
-            console.log("=== BOOST BUTTON CLICKED ===");
-            console.log("Form valid:", formik.isValid);
-            console.log("Form errors:", formik.errors);
-            console.log("Form values:", formik.values);
-            console.log("Wallet connected:", isConnected);
-            console.log("Wallet provider:", walletProvider ? "Available" : "NOT AVAILABLE");
-            console.log("Wallet publicKey:", walletProvider?.publicKey?.toString() || "NOT FOUND");
-            
             if (!formik.isValid) {
-              // Touch all fields to show errors
               formik.setTouched({
                 chain_id: true,
                 coin_name: true,
@@ -537,19 +427,15 @@ export default function FormPayAds({
                 currency: true,
                 boost_end_timestamp: true,
               });
-              console.log("Form is invalid, showing validation errors");
               return;
             }
-            
-            // Manually submit the form
-            console.log("Form is valid, calling handleSubmit...");
             await formik.handleSubmit();
           }}
         >
-          {formik.isSubmitting ? (
+          {formik.isSubmitting || loading ? (
             <div className="flex items-center justify-center gap-2">
               <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-              <span>Processing...</span>
+              <span>Processing Transaction...</span>
             </div>
           ) : !isSolanaNetwork && hasSelectedToken ? (
             "Only Solana network is supported"
@@ -560,21 +446,18 @@ export default function FormPayAds({
           ) : (
             <span className="flex items-center justify-center gap-2">
               <FaRocket />
-              Boost Now - {formik.values.amount} {formik.values.currency}
+              Boost Now &mdash; {formik.values.amount} {formik.values.currency}
             </span>
           )}
-        </Button>
+        </button>
       ) : (
-        <Button 
+        <button
           type="button"
           onClick={() => open()}
-          className="bg-gradient-to-r from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 w-full text-lg py-4 font-bold cursor-pointer" 
-          placeholder="" 
-          onPointerEnterCapture={() => {}} 
-          onPointerLeaveCapture={() => {}}
+          className="w-full py-4 px-6 rounded-xl font-bold text-lg text-white bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 shadow-lg shadow-purple-500/30 hover:scale-[1.02] transition-all duration-200 cursor-pointer"
         >
           Connect Wallet to Continue
-        </Button>
+        </button>
       )}
       {alert.open && (
         <GetAlert

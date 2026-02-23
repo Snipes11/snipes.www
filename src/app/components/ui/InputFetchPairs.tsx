@@ -59,9 +59,9 @@ export default function InputFetchPairs({ formik }) {
                   alt={ticker.base_token.name}
                   className="w-10 h-10 rounded-full object-cover"
                   onError={(e) => {
-                    if (ticker?.token_address && !e.currentTarget.src.includes('dexscreener')) {
+                    if (ticker?.token_address) {
                       const chain = ticker?.chain_id?.toLowerCase() || 'solana';
-                      e.currentTarget.src = `https://dd.dexscreener.com/ds-data/tokens/${chain}/${ticker.token_address}.png`;
+                      e.currentTarget.src = `https://ui-avatars.com/api/?name=${ticker?.base_token?.symbol || 'T'}&background=random&color=fff&size=32`;
                     } else {
                       e.currentTarget.src = `https://ui-avatars.com/api/?name=${ticker.base_token.symbol || 'T'}&background=random&color=fff&size=128`;
                     }
@@ -86,7 +86,7 @@ export default function InputFetchPairs({ formik }) {
                   </span>
                 )}
                 {ticker.volume?.h24 && (
-                  <span className="text-xs text-blue-400 text-right font-medium">
+                  <span className="text-xs text-tickerGreen text-right font-medium">
                     📊 Vol 24h: ${ticker.volume.h24.toLocaleString()}
                   </span>
                 )}

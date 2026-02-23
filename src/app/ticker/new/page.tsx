@@ -11,8 +11,7 @@ import {
   Alert,
 } from "@material-tailwind/react";
 import Header from "@/app/components/Header";
-import HotTickers from "@/app/components/HotTickersBanner";
-import React, { useState, useMemo } from "react";
+import React, { useState } from "react";
 import { object, string, boolean } from "yup";
 import { useFormik } from "formik";
 import Footer from "@/app/components/Footer";
@@ -23,7 +22,7 @@ import {
   type Provider,
 } from "@reown/appkit-adapter-solana/react";
 import { useSolTransaction } from "@/app/utils/useSolTransaction";
-import { Connection, clusterApiUrl } from "@solana/web3.js";
+import { Connection } from "@solana/web3.js";
 import axios from "axios";
 import Cookies from "js-cookie";
 
@@ -39,19 +38,12 @@ export default function CreateTickerPage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
-  const [useDevnet, setUseDevnet] = useState(true); // Toggle for testnet
   const { address, isConnected } = useAppKitAccount();
   const { walletProvider } = useAppKitProvider<Provider>("solana");
   const { connection: defaultConnection } = useAppKitConnection();
   
-  // Create connection based on network selection
-  const connection = useMemo(() => {
-    if (useDevnet) {
-      return new Connection(clusterApiUrl("devnet"), "confirmed");
-    }
-    // Use default connection for mainnet (from AppKit)
-    return defaultConnection;
-  }, [useDevnet, defaultConnection]);
+  // Always use mainnet connection
+  const connection = defaultConnection;
   
   const { handleTransaction } = useSolTransaction(walletProvider, connection);
   
@@ -67,7 +59,7 @@ export default function CreateTickerPage() {
     network: string().required("Network is required"),
     contract: string().required("Contract is required"),
     chartKey: string(),
-    dexScreenerUrl: string(),
+    chartUrl: string(),
     launchDate: string().required("Launch Date is required"),
     logoUrl: string(),
     youtubeId: string(),
@@ -94,7 +86,7 @@ export default function CreateTickerPage() {
       network: "",
       contract: "",
       chartKey: "",
-      dexScreenerUrl: "",
+      chartUrl: "",
       launchDate: "",
       description: "",
       logoUrl: "",
@@ -135,7 +127,7 @@ export default function CreateTickerPage() {
     try {
       // Verify connection is working
       setAlert({
-        message: `Connecting to ${useDevnet ? 'Devnet' : 'Mainnet'}...`,
+      message: `Connecting to Mainnet...`,
         type: "success",
         open: true,
       });
@@ -144,9 +136,9 @@ export default function CreateTickerPage() {
       try {
         const version = await connection.getVersion();
         console.log("Connected to Solana cluster:", version);
-        console.log("Using network:", useDevnet ? "devnet" : "mainnet");
+        console.log("Using network: mainnet");
       } catch (connError: any) {
-        throw new Error(`Failed to connect to ${useDevnet ? 'devnet' : 'mainnet'}: ${connError.message}`);
+        throw new Error(`Failed to connect to mainnet: ${connError.message}`);
       }
 
       // Verify wallet address
@@ -155,12 +147,12 @@ export default function CreateTickerPage() {
 
       // Step 1: Process payment (1 SOL)
       setAlert({
-        message: `Processing payment of 1 SOL${useDevnet ? ' (Devnet)' : ''}... Please approve in your wallet`,
+        message: `Processing payment of 1 SOL... Please approve in your wallet`,
         type: "success",
         open: true,
       });
 
-      transactionSignature = await handleTransaction(1, useDevnet); // 1 SOL, pass network
+      transactionSignature = await handleTransaction(1, false); // 1 SOL, mainnet
 
       if (!transactionSignature) {
         throw new Error("Transaction was not completed. Please try again.");
@@ -183,7 +175,7 @@ export default function CreateTickerPage() {
         listingFee: 1,
         currency: "SOL",
         network: "solana",
-        networkType: useDevnet ? "devnet" : "mainnet",
+        networkType: "mainnet",
       };
       
       console.log("Submitting listing data to backend:", listingData);
@@ -320,9 +312,7 @@ Please contact support with your transaction signature to complete the listing.`
         console.log("=== SAVE THIS DATA FOR YOUR LISTING ===");
         console.log("Transaction Signature:", transactionSignature);
         console.log("Listing Data:", listingData);
-        console.log("View transaction:", useDevnet 
-          ? `https://explorer.solana.com/tx/${transactionSignature}?cluster=devnet`
-          : `https://explorer.solana.com/tx/${transactionSignature}`);
+        console.log("View transaction:", `https://explorer.solana.com/tx/${transactionSignature}`);
         console.log("======================================");
         
         // Don't throw - payment was successful
@@ -348,9 +338,7 @@ Transaction: ${transactionSignature}
 
 ⚠️ Note: The listing data couldn't be sent to the backend due to a CORS issue. Your payment has been recorded on the blockchain.
 
-View your transaction: ${useDevnet 
-  ? `https://explorer.solana.com/tx/${transactionSignature}?cluster=devnet`
-  : `https://explorer.solana.com/tx/${transactionSignature}`}
+View your transaction: https://explorer.solana.com/tx/${transactionSignature}
 
 The backend will process your listing once the CORS configuration is updated.`,
           type: "success",
@@ -359,9 +347,7 @@ The backend will process your listing once the CORS configuration is updated.`,
         
         console.log("=== PAYMENT SUCCESSFUL ===");
         console.log("Transaction Signature:", transactionSignature);
-        console.log("View transaction:", useDevnet 
-          ? `https://explorer.solana.com/tx/${transactionSignature}?cluster=devnet`
-          : `https://explorer.solana.com/tx/${transactionSignature}`);
+        console.log("View transaction:", `https://explorer.solana.com/tx/${transactionSignature}`);
         console.log("Listing Data:", listingData);
         console.log("========================");
         
@@ -392,7 +378,7 @@ The backend will process your listing once the CORS configuration is updated.`,
       else if (error?.message?.includes("User rejected") || error?.message?.includes("rejected the request")) {
         errorMessage = "Transaction was rejected. Please approve the transaction in your wallet.";
       } else if (error?.message?.includes("Insufficient funds") || error?.message?.includes("insufficient")) {
-        errorMessage = `Insufficient ${useDevnet ? 'devnet ' : ''}SOL balance. You need at least 1 SOL plus gas fees.${useDevnet ? ' Get free devnet SOL from the faucet.' : ''}`;
+        errorMessage = `Insufficient SOL balance. You need at least 1 SOL plus gas fees.`;
       } else if (error?.message?.includes("not completed") || error?.message?.includes("not confirmed")) {
         errorMessage = "Transaction was cancelled or failed to confirm. Please try again.";
       } else if (error?.message?.includes("Wallet not connected") || error?.message?.includes("not connected")) {
@@ -419,7 +405,6 @@ The backend will process your listing once the CORS configuration is updated.`,
     <div className="bg-gray-900 text-white min-h-screen md:flex-row">
       <div className="flex-1 p-4 md:p-6">
         <Header />
-        <HotTickers />
 
         {alert.open && (
           <Alert
@@ -439,32 +424,13 @@ The backend will process your listing once the CORS configuration is updated.`,
             >
               Create New Token Listing
             </Typography>
-            
-            {/* Devnet/Mainnet Toggle */}
-            <div className="flex items-center gap-3 bg-gray-800 px-4 py-2 rounded-lg border border-gray-600">
-              <Typography variant="small" className={useDevnet ? "text-gray-400" : "text-white font-bold"}>
-                Mainnet
-              </Typography>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={useDevnet}
-                  onChange={(e) => setUseDevnet(e.target.checked)}
-                  className="sr-only peer"
-                />
-                <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-              <Typography variant="small" className={useDevnet ? "text-white font-bold" : "text-gray-400"}>
-                Devnet
-              </Typography>
-            </div>
           </div>
           
           <Typography
             variant="small"
             className="text-gray-400 mb-6 text-center md:text-left"
           >
-            List your token for 1 SOL {useDevnet && "(Testnet SOL)"}. {isMounted && !isConnected && "Please connect your wallet to proceed."}
+            List your token for 1 SOL. {isMounted && !isConnected && "Please connect your wallet to proceed."}
           </Typography>
           
           {!isMounted ? (
@@ -481,19 +447,6 @@ The backend will process your listing once the CORS configuration is updated.`,
             </div>
           ) : (
             <>
-              {useDevnet && (
-                <Alert color="blue" className="mb-4">
-                  <Typography variant="small" className="font-medium">
-                    🧪 Testing Mode: Using Devnet SOL
-                  </Typography>
-                  <Typography variant="small" className="mt-1">
-                    Get free devnet SOL at: <a href="https://faucet.solana.com" target="_blank" rel="noopener noreferrer" className="underline">faucet.solana.com</a>
-                  </Typography>
-                  <Typography variant="small" className="mt-1 text-xs opacity-80">
-                    Make sure your wallet is connected to Solana Devnet
-                  </Typography>
-                </Alert>
-              )}
             <form onSubmit={formik.handleSubmit}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               {[
@@ -502,7 +455,7 @@ The backend will process your listing once the CORS configuration is updated.`,
                 { name: "network", label: "Network" },
                 { name: "contract", label: "Enter Contract Address" },
                 { name: "chartKey", label: "Chart Key for Graph" },
-                { name: "dexScreenerUrl", label: "Dexscreener URL" },
+                { name: "chartUrl", label: "Chart URL (GeckoTerminal, Birdeye, etc.)" },
                 { name: "launchDate", label: "Launch Date", type: "date" },
                 { name: "logoUrl", label: "Project Logo URL" },
                 { name: "youtubeId", label: "YouTube Video ID" },
@@ -636,20 +589,23 @@ The backend will process your listing once the CORS configuration is updated.`,
                 }
               >
                 <Typography className="font-medium">
-                  Important: Make sure your Phantom wallet is connected to <strong>{useDevnet ? 'Devnet' : 'Mainnet-Beta'}</strong>
+                  Important: Make sure your Phantom wallet is connected to <strong>Mainnet-Beta</strong>
                 </Typography>
                 <Typography variant="small" className="mt-1 opacity-80">
-                  To switch networks in Phantom: Settings → Network → {useDevnet ? 'Devnet' : 'Mainnet-Beta'}
+                  To switch networks in Phantom: Settings → Network → Mainnet-Beta
                 </Typography>
               </Alert>
             )}
 
             <Button
               type="submit"
-              className="bg-tickerGreen hover:bg-tickerGreenHover mt-6 w-full"
+              className="mt-6 w-full"
+              style={{ backgroundColor: '#5EC222', color: 'white' }}
+              onMouseEnter={(e) => (e.target as HTMLElement).style.backgroundColor = '#46961B'}
+              onMouseLeave={(e) => (e.target as HTMLElement).style.backgroundColor = '#5EC222'}
               disabled={isSubmitting || !isConnected}
             >
-              {isSubmitting ? "Processing..." : `Pay 1 ${useDevnet ? 'Devnet ' : ''}SOL & List Token`}
+              {isSubmitting ? "Processing..." : `Pay 1 SOL & List Token`}
             </Button>
           </form>
             </>

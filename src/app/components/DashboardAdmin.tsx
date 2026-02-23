@@ -68,7 +68,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="p-6 bg-gray-900 min-h-screen text-white">
-      <Typography variant="h3" className="text-center text-tickerGreen mb-6">
+      <Typography variant="h3" className="text-center mb-6" style={{ color: '#5EC222' }}>
         Admin Dashboard
       </Typography>
 
@@ -109,7 +109,10 @@ export default function AdminDashboard() {
       <div className="mt-8 flex justify-center">
         <Button
           onClick={exportToCSV}
-          className="flex items-center bg-tickerGreen px-6 py-2 font-bold hover:bg-tickerGreenHover"
+          className="flex items-center px-6 py-2 font-bold"
+          style={{ backgroundColor: '#5EC222', color: 'white' }}
+          onMouseEnter={(e) => (e.target as HTMLElement).style.backgroundColor = '#46961B'}
+          onMouseLeave={(e) => (e.target as HTMLElement).style.backgroundColor = '#5EC222'}
         >
           <IoDownload className="mr-2" />
           Export to CSV

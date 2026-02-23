@@ -1,6 +1,5 @@
 "use client";
 import Header from "../components/Header";
-import HotTickers from "../components/HotTickersBanner";
 import Ads from "../components/Ads";
 import Footer from "../components/Footer";
 import SignIn from "../components/SignIn";
@@ -35,9 +34,6 @@ export default function MyWatchList() {
     <div className="bg-background text-white min-h-screen">
       {/* Header */}
       <Header />
-
-      {/* Hot Tickers */}
-      <HotTickers />
 
       {/* Ads Top */}
       <Ads placement="top" />
@@ -110,10 +106,7 @@ export default function MyWatchList() {
                           const chain = ticker?.chain_id?.toLowerCase() || ticker?.network?.toLowerCase() || 'solana';
                           const symbol = ticker?.base_token?.symbol || ticker?.symbol || ticker?.ticker || 'T';
                           
-                          if (tokenAddress && !currentSrc.includes('dexscreener')) {
-                            // First fallback: DexScreener CDN
-                            target.src = `https://dd.dexscreener.com/ds-data/tokens/${chain}/${tokenAddress}.png`;
-                          } else if (!currentSrc.includes('ui-avatars')) {
+                          if (tokenAddress && !currentSrc.includes('ui-avatars')) {
                             // Final fallback: generated avatar
                             target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(symbol)}&background=random&color=fff&size=128`;
                           }

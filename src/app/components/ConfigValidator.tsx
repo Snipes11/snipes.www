@@ -19,6 +19,28 @@ export default function ConfigValidator() {
     console.log(`  BSC: ${IS_DEVNET ? 'testnet' : 'mainnet'}`);
     console.log(`  API: ${API_BASE_URL}`);
     
+    // Check chart API configuration
+    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
+    const apiKey = process.env.NEXT_PUBLIC_API_KEY;
+    
+    if (!apiBaseUrl) {
+      console.warn('\n%c⚠️ Chart API Configuration Missing', 'font-size: 14px; font-weight: bold; color: #FFA500');
+      console.warn('NEXT_PUBLIC_API_BASE_URL is not configured');
+      console.warn('Charts will not work without this configuration');
+      console.warn('Add to .env.local: NEXT_PUBLIC_API_BASE_URL=your_api_url\n');
+    } else {
+      console.log('%c📈 Chart API configured', 'color: #22C55E');
+    }
+    
+    if (!apiKey) {
+      console.warn('\n%c⚠️ Chart API Key Missing', 'font-size: 14px; font-weight: bold; color: #FFA500');
+      console.warn('NEXT_PUBLIC_API_KEY is not configured');
+      console.warn('Chart data may be limited without authentication');
+      console.warn('Add to .env.local: NEXT_PUBLIC_API_KEY=your_api_key\n');
+    } else {
+      console.log('%c🔑 Chart API key configured', 'color: #22C55E');
+    }
+    
     const validation = validateWalletConfig();
     
     if (!validation.valid) {

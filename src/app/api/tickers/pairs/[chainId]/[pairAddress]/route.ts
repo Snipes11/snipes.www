@@ -4,10 +4,10 @@ import { getServerApiUrl } from "@/app/utils/apiConfig";
 
 export async function GET(
   request: Request,
-  context: { params: { chainId: string; pairAddress: string } }
+  context: { params: Promise<{ chainId: string; pairAddress: string }> }
 ) {
   try {
-    const { chainId, pairAddress } = context.params;
+    const { chainId, pairAddress } = await context.params;
 
     if (!chainId || !pairAddress) {
       return NextResponse.json(

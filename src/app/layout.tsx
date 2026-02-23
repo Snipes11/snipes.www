@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AppKit } from "./context/appkit";
-import NetworkBadge from "./components/NetworkBadge";
 import ConfigValidator from "./components/ConfigValidator";
 
 const geistSans = Geist({
@@ -43,7 +42,6 @@ export default function RootLayout({
         <AppKit>
           <ConfigValidator />
           {children}
-          <NetworkBadge />
         </AppKit>
       </body>
     </html>

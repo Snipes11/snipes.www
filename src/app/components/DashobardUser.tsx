@@ -17,11 +17,9 @@ import { GetAlertInterface } from "@/app/interface/GetAlert.interface";
 
 export default function DashboardUser() {
   const [mounted, setMounted] = useState(false);
-  const [alert, setAlert] = useState<GetAlertInterface>({
-    message: "",
-    type: "",
-    open: false,
-  });
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertMessage, setAlertMessage] = useState("");
+  const [alertType, setAlertType] = useState<"error" | "success">("success");
   const [affiliationRequested, setAffiliationRequested] = useState(false);
   const [filter, setFilter] = useState<number | "all">("all");
   const [copyLink, setCopyLink] = useState<string | null>(null);
@@ -109,18 +107,14 @@ export default function DashboardUser() {
       });
 
       if (response.data.status === "success") {
-        setAlert({
-          message: "Affiliation link created successfully.",
-          type: "success",
-          open: true,
-        });
+        setAlertMessage("Affiliation link created successfully.");
+        setAlertType("success");
+        setShowAlert(true);
       }
     } catch (error) {
-      setAlert({
-        message: "You have already requested an affiliation link.",
-        type: "error",
-        open: true,
-      });
+      setAlertMessage("You have already requested an affiliation link.");
+      setAlertType("error");
+      setShowAlert(true);
     }
   };
 
@@ -136,17 +130,35 @@ export default function DashboardUser() {
 
   const filteredEarnings = filterData(earnings ?? [], filter);
 
-  console.log("earnings: ", earnings);
-
   return (
     <div className="p-8 bg-gray-900 min-h-screen">
+
+      {/* Affiliate commission banner */}
+      <div className="mb-8 max-w-2xl mx-auto bg-[#1C1C22] border border-[#5EC222]/40 rounded-2xl p-5 flex items-center gap-4">
+        <div className="w-14 h-14 rounded-full bg-[#5EC222]/10 flex items-center justify-center flex-shrink-0">
+          <span className="text-2xl">🤝</span>
+        </div>
+        <div>
+          <p className="text-white font-bold text-lg">Affiliate Program — <span className="text-[#5EC222]">Earn 20% Commission</span></p>
+          <p className="text-gray-400 text-sm mt-0.5">You earn <span className="text-[#5EC222] font-semibold">20% of every sale</span> made through your referral link. Commissions are paid out in SOL.</p>
+        </div>
+      </div>
+
       {/* Button to request affiliation */}
       {!affiliate_uuid || affiliate_uuid.length === 0 ? (
         <div className="mb-6 flex justify-center">
           <Button
             onClick={handleCreateAffiliate}
             disabled={affiliationRequested}
-            className="bg-tickerGreen text-sm font-bold hover:bg-tickerGreenHover px-6 py-2"
+            className="text-sm font-bold px-6 py-2"
+            style={{ backgroundColor: '#5EC222', color: 'white' }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#46961B')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#5EC222')}
+            placeholder=""
+            onPointerEnterCapture={() => {}}
+            onPointerLeaveCapture={() => {}}
+            onResize={() => {}}
+            onResizeCapture={() => {}}
           >
             {affiliationRequested
               ? "Request sent..."
@@ -155,28 +167,39 @@ export default function DashboardUser() {
         </div>
       ) : (
         <div className="mb-6 flex flex-col sm:flex-row items-center sm:justify-center text-center gap-2">
-          <Typography className="text-lg font-semibold">
+          <Typography 
+            className="text-lg font-semibold" 
+            placeholder="" 
+            onPointerEnterCapture={() => {}} 
+            onPointerLeaveCapture={() => {}}
+            onResize={() => {}}
+            onResizeCapture={() => {}}
+          >
             Your affiliate link :
           </Typography>
           <Chip
             variant="outlined"
             value={`https://tickerbooster.com?aff=${affiliate_uuid}`}
-            className="border-tickerGreen text-tickerGreen text-xs px-2 py-1"
+            className="text-xs px-2 py-1"
+            style={{ borderColor: '#5EC222', color: '#5EC222' }}
           />
-          <Chip
-            onClick={() =>
-              handleCopy(`https://tickerbooster.com?aff=${affiliate_uuid}`)
-            }
-            value={
-              <div className="flex items-center">
-                <span>Copy</span>
-                <IoCopy className="ml-2 cursor-pointer" />
-              </div>
-            }
-            className="bg-tickerGreen rounded-full text-xs px-2 py-1 cursor-pointer"
-          />
+          <div
+            onClick={() => handleCopy(`https://tickerbooster.com?aff=${affiliate_uuid}`)}
+            className="cursor-pointer"
+          >
+            <Chip
+              value={
+                <div className="flex items-center">
+                  <span>Copy</span>
+                  <IoCopy className="ml-2" />
+                </div>
+              }
+              className="rounded-full text-xs px-2 py-1"
+              style={{ backgroundColor: '#5EC222', color: 'white' }}
+            />
+          </div>
           {copyLink && (
-            <GetAlert message={copyLink} type="success" open={true} />
+            <GetAlert message={copyLink} type="success" setOpen={() => setCopyLink(null)} />
           )}
         </div>
       )}
@@ -187,6 +210,11 @@ export default function DashboardUser() {
           label="Select Month"
           value={selectedMonth}
           onChange={handleChangeMonth}
+          placeholder=""
+          onPointerEnterCapture={() => {}}
+          onPointerLeaveCapture={() => {}}
+          onResize={() => {}}
+          onResizeCapture={() => {}}
         >
           {months.map((month) => (
             <Option key={month.number} value={month.name}>
@@ -218,13 +246,11 @@ export default function DashboardUser() {
         )}
       </div>
 
-      {alert.open && (
+      {showAlert && (
         <GetAlert
-          message={alert.message}
-          type={alert.type}
-          setOpen={(value: boolean) =>
-            setAlert((prev) => ({ ...prev, open: value }))
-          }
+          message={alertMessage}
+          type={alertType}
+          setOpen={setShowAlert}
         />
       )}
     </div>

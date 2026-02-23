@@ -127,14 +127,9 @@ export default function HotTickerTable() {
                         size="sm"
                         className="w-6 h-6 flex-shrink-0 object-cover"
                         onError={(e: any) => {
-                          // Try DexScreener CDN first
-                          if (ticker?.token_address && !e.target.src.includes('dexscreener')) {
-                            const chain = ticker?.chain_id?.toLowerCase() || 'solana';
-                            e.target.src = `https://dd.dexscreener.com/ds-data/tokens/${chain}/${ticker.token_address}.png`;
-                          } else {
-                            // Final fallback to generated avatar
-                            e.target.src = `https://ui-avatars.com/api/?name=${ticker?.base_token?.symbol || 'T'}&background=random&color=fff&size=128`;
-                          }
+                          // Generate fallback avatar
+                          const symbol = ticker?.base_token?.symbol || ticker?.symbol || 'T';
+                          e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(symbol)}&background=random&color=fff&size=32`;
                         }}
                         placeholder=""
                         onPointerEnterCapture={() => {}}
@@ -203,8 +198,8 @@ export default function HotTickerTable() {
                   {/* 5M */}
                   <td className={`${rowClass} w-16 text-xs`}>
                     <span className={
-                      ticker.price_change?.m5 >= 0 ? "text-green-400" : "text-red-400"
-                    }>
+                      ticker.price_change?.m5 >= 0 ? "" : "text-red-400"
+                    } style={{ color: ticker.price_change?.m5 >= 0 ? '#5EC222' : '#ef4444' }}>
                       {ticker.price_change?.m5 !== undefined && ticker.price_change?.m5 !== null
                         ? formatPercentage(ticker.price_change.m5)
                         : "N/A"}
@@ -214,8 +209,8 @@ export default function HotTickerTable() {
                   {/* 1H */}
                   <td className={`${rowClass} w-16 text-xs`}>
                     <span className={
-                      ticker.price_change?.h1 >= 0 ? "text-green-400" : "text-red-400"
-                    }>
+                      ticker.price_change?.h1 >= 0 ? "" : "text-red-400"
+                    } style={{ color: ticker.price_change?.h1 >= 0 ? '#5EC222' : '#ef4444' }}>
                       {ticker.price_change?.h1 !== undefined && ticker.price_change?.h1 !== null
                         ? formatPercentage(ticker.price_change.h1)
                         : "N/A"}
@@ -225,8 +220,8 @@ export default function HotTickerTable() {
                   {/* 6H */}
                   <td className={`${rowClass} w-16 text-xs`}>
                     <span className={
-                      ticker.price_change?.h6 >= 0 ? "text-green-400" : "text-red-400"
-                    }>
+                      ticker.price_change?.h6 >= 0 ? "" : "text-red-400"
+                    } style={{ color: ticker.price_change?.h6 >= 0 ? '#5EC222' : '#ef4444' }}>
                       {ticker.price_change?.h6 !== undefined && ticker.price_change?.h6 !== null
                         ? formatPercentage(ticker.price_change.h6)
                         : "N/A"}
@@ -236,8 +231,8 @@ export default function HotTickerTable() {
                   {/* 24H */}
                   <td className={`${rowClass} w-16 text-xs`}>
                     <span className={
-                      ticker.price_change?.h24 >= 0 ? "text-green-400" : "text-red-400"
-                    }>
+                      ticker.price_change?.h24 >= 0 ? "" : "text-red-400"
+                    } style={{ color: ticker.price_change?.h24 >= 0 ? '#5EC222' : '#ef4444' }}>
                       {ticker.price_change?.h24 !== undefined && ticker.price_change?.h24 !== null
                         ? formatPercentage(ticker.price_change.h24)
                         : "N/A"}
@@ -265,7 +260,7 @@ export default function HotTickerTable() {
       </CardBody>
       {/* View all Tickers Button */}
       {/* <div className="mt-4">
-        <Button className="w-full bg-tickerGreen text-white py-3 rounded-lg hover:bg-tickerGreenHover">
+        <Button className="w-full text-white py-3 rounded-lg" style={{ backgroundColor: '#5EC222' }} onMouseEnter={(e) => (e.target as HTMLElement).style.backgroundColor = '#46961B'} onMouseLeave={(e) => (e.target as HTMLElement).style.backgroundColor = '#5EC222'}>
           View all Tickers
         </Button>
       </div> */}
