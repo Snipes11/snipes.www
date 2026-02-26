@@ -11,9 +11,9 @@ export default function SignIn() {
         Sign-in to Ticker Booster to sync your settings, lists, and alerts
         across unlimited devices.
       </Typography>
-      <div className="space-y-4">
+      <div className="flex justify-center">
         {/* @ts-expect-error msg */}
-        <appkit-button className="w-full flex items-center justify-center" />
+        <appkit-button />
       </div>
     </Card>
   );

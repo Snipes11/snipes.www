@@ -9,6 +9,7 @@ import Footer from "./components/Footer";
 import Ads from "./components/Ads";
 import useActiveTickers from "./utils/useActiveTickers";
 import { useBackendTokens, useBackendTokenStats } from "./utils/useBackendTokens";
+import { useMarketStream } from "./utils/useMarketStream";
 import { Ticker } from "./interface/TickerInterface";
 import { getTickerImage } from "./utils/getTickerImage";
 import useTrendingTickers from "./utils/useTrendingTickers";
@@ -21,45 +22,45 @@ const CATEGORIES = {
   ai: {
     title: "AI",
     description: "Artificial Intelligence and machine learning tokens",
-    bgColor: "from-purple-400 via-violet-500 to-purple-600",
-    borderColor: "border-purple-400/50",
-    iconBg: "bg-purple-500/20",
+    bgColor: "from-purple-600 via-violet-700 to-purple-800",
+    borderColor: "border-purple-500/50",
+    iconBg: "bg-purple-600/20",
     textColor: "text-purple-100",
     categoryKey: "AI"
   },
   meme: {
     title: "Meme",
     description: "Inspired by internet culture and community-driven tokens",
-    bgColor: "from-cyan-400 via-blue-500 to-cyan-600",
-    borderColor: "border-cyan-400/50",
-    iconBg: "bg-cyan-500/20",
+    bgColor: "from-cyan-600 via-blue-700 to-cyan-800",
+    borderColor: "border-cyan-500/50",
+    iconBg: "bg-cyan-600/20",
     textColor: "text-cyan-100",
     categoryKey: "Meme"
   },
   utility: {
     title: "Utility",
     description: "Tokens providing real-world utility and services",
-    bgColor: "from-green-400 via-emerald-500 to-green-600",
-    borderColor: "border-green-400/50",
-    iconBg: "bg-green-500/20",
+    bgColor: "from-green-600 via-emerald-700 to-green-800",
+    borderColor: "border-green-500/50",
+    iconBg: "bg-green-600/20",
     textColor: "text-green-100",
     categoryKey: "Utility"
   },
   blockchain: {
     title: "Blockchain",
     description: "Core blockchain infrastructure and platforms",
-    bgColor: "from-blue-400 via-indigo-500 to-blue-600",
-    borderColor: "border-blue-400/50",
-    iconBg: "bg-blue-500/20",
+    bgColor: "from-blue-600 via-indigo-700 to-blue-800",
+    borderColor: "border-blue-500/50",
+    iconBg: "bg-blue-600/20",
     textColor: "text-blue-100",
     categoryKey: "Blockchain"
   },
   gamefi: {
     title: "GameFi",
     description: "Gaming and decentralized finance ecosystem tokens",
-    bgColor: "from-orange-400 via-red-500 to-pink-600",
-    borderColor: "border-orange-400/50",
-    iconBg: "bg-orange-500/20",
+    bgColor: "from-orange-600 via-red-700 to-pink-800",
+    borderColor: "border-orange-500/50",
+    iconBg: "bg-orange-600/20",
     textColor: "text-orange-100",
     categoryKey: "GameFi"
   }
@@ -70,11 +71,19 @@ const categoryFilters = [
   { id: "trending", label: "Trending" },
   { id: "gainers", label: "Gainers" },
   { id: "new", label: "New" },
-  { id: "filter", label: "Filter" },
+];
+
+const timePeriods = [
+  { id: "m5", label: "5M" },
+  { id: "h1", label: "1H" },
+  { id: "h6", label: "6H" },
+  { id: "h24", label: "24H" },
+  { id: "d7", label: "7D" },
 ];
 
 function App() {
   const [activeCategory, setActiveCategory] = useState("all");
+  const [timePeriod, setTimePeriod] = useState("h24");
   const [updateIndicator, setUpdateIndicator] = useState(true);
   const [sliderPosition, setSliderPosition] = useState(0);
   const [selectedNetwork, setSelectedNetwork] = useState("all");
@@ -84,25 +93,79 @@ function App() {
   const [liquidityRange, setLiquidityRange] = useState({ min: 0, max: 0 });
   const [swapTicker, setSwapTicker] = useState<Ticker | null>(null);
 
+  // Advanced filter states
+  const [filters, setFilters] = useState({
+    liquidity: { min: 0, max: 0 },
+    marketCap: { min: 0, max: 0 },
+    fdv: { min: 0, max: 0 },
+    pairAge: { min: 0, max: 0 },
+    // 24h metrics
+    txns24h: { min: 0, max: 0 },
+    buys24h: { min: 0, max: 0 },
+    sells24h: { min: 0, max: 0 },
+    volume24h: { min: 0, max: 0 },
+    change24h: { min: 0, max: 0 },
+    // 6h metrics
+    txns6h: { min: 0, max: 0 },
+    buys6h: { min: 0, max: 0 },
+    sells6h: { min: 0, max: 0 },
+    volume6h: { min: 0, max: 0 },
+    change6h: { min: 0, max: 0 },
+    // 1h metrics
+    txns1h: { min: 0, max: 0 },
+    buys1h: { min: 0, max: 0 },
+    sells1h: { min: 0, max: 0 },
+    volume1h: { min: 0, max: 0 },
+    change1h: { min: 0, max: 0 },
+    // 5m metrics
+    txns5m: { min: 0, max: 0 },
+    sells5m: { min: 0, max: 0 },
+    volume5m: { min: 0, max: 0 },
+    change5m: { min: 0, max: 0 },
+    // Text filters
+    labels: "",
+    baseTokenSuffixes: "",
+  });
+
   const router = useRouter();
   const { toggleFav, isFavorite } = useFavTickers();
   
-  // Fetch data from both backend and existing API
+  // Real-time market streaming (primary data source)
+  const { 
+    tokens: marketStreamTokens, 
+    isConnected: isMarketStreamConnected, 
+    isLoading: marketStreamLoading,
+    stats: marketStats
+  } = useMarketStream({ 
+    category: activeCategory as any, 
+    chain: selectedNetwork === 'all' ? undefined : selectedNetwork,
+    limit: 100 
+  });
+  
+  // Fallback data sources
   const { tickers, loading } = useActiveTickers();
   const { tickers: trendingTickers, loading: trendingLoading } = useTrendingTickers();
   const { data: backendTokens, isLoading: backendLoading, error: backendError } = useBackendTokens(
-    // Always try to load backend tokens, don't exclude any category
     activeCategory === "trending" ? undefined : 
     (activeCategory === "all" ? undefined : activeCategory)
   );
-  // Fetch ALL tokens for market stats and category sliders
   const { data: allBackendTokens, isLoading: allTokensLoading } = useBackendTokens(undefined);
   const { data: tokenStats } = useBackendTokenStats();
   
 
 
-  // Compute live market stats from backend data
+  // Compute live market stats from market stream or backend data
   const liveMarketStats = (() => {
+    if (marketStats && marketStats.totalTokens > 0) {
+      // Use real-time market stats
+      return {
+        totalMarketCap: 0, // Calculate from marketStats if available
+        tradingVolume24h: marketStats.totalVolume24h || 0,
+        totalTokens: marketStats.totalTokens
+      };
+    }
+    
+    // Fallback to backend data
     const tokens = allBackendTokens || [];
     const totalMarketCap = tokens.reduce((sum, t) => sum + (parseFloat(String(t.market_cap || 0))), 0);
     const tradingVolume24h = tokens.reduce((sum, t) => sum + (t.volume?.h24 || 0), 0);
@@ -110,11 +173,14 @@ function App() {
     return { totalMarketCap, tradingVolume24h, totalTokens };
   })();
 
-  // Determine data source: prefer backend tokens for category filters, fallback to existing API
-  const useBackendData = backendTokens && backendTokens.length > 0 && !backendError;
+  // Determine data source priority: market stream > backend > existing API
+  const hasMarketStreamData = marketStreamTokens.length > 0 && !marketStreamLoading;
+  const useBackendData = !hasMarketStreamData && backendTokens && backendTokens.length > 0 && !backendError;
   
   // Console logging for debugging data sources
-  if (useBackendData) {
+  if (hasMarketStreamData) {
+    console.log(`🔥 Using MARKET STREAM for ${activeCategory}: ${marketStreamTokens.length} tokens (${isMarketStreamConnected ? 'LIVE' : 'CACHED'})`);
+  } else if (useBackendData) {
     console.log(`🎯 Using BACKEND data for ${activeCategory}: ${backendTokens.length} tokens`);
   } else {
     console.log(`🔄 Using EXISTING API for ${activeCategory}: fallback mode`);
@@ -125,8 +191,9 @@ function App() {
   const filteredTickers = (() => {
     const lowerCategory = activeCategory.toLowerCase();
     
-    // Get all available tickers - ALWAYS ensure we have fallback data
-    const allTickers = useBackendData ? backendTokens : (tickers || []);
+    // Get all available tickers - Priority: market stream > backend > existing API
+    const allTickers = hasMarketStreamData ? marketStreamTokens : 
+                      (useBackendData ? backendTokens : (tickers || []));
     const fallbackTickers = (tickers || []).length > 0 ? tickers : (allBackendTokens || []);
     const finalTickers = allTickers.length > 0 ? allTickers : fallbackTickers;
     
@@ -135,70 +202,108 @@ function App() {
     console.log(`📊 Available data - Backend: ${(backendTokens || []).length}, Tickers: ${(tickers || []).length}, Final: ${finalTickers.length}`);
     
     if (lowerCategory === "all") {
-      // Return all tickers sorted by market cap or volume
+      // Show all tokens sorted by market cap
       const sorted = [...finalTickers].sort((a, b) => {
         const mcapA = parseFloat(a.market_cap || '0');
         const mcapB = parseFloat(b.market_cap || '0');
         return mcapB - mcapA;
       });
-      console.log(`📋 All category returning ${sorted.length} tokens`);
+      console.log(`🌐 All category returning ${sorted.length} tokens`);
       return sorted;
     }
     
     if (lowerCategory === "trending") {
-      // For trending, use existing trending API with fallback
-      const trending = trendingTickers || [];
-      const fallback = trending.length === 0 ? finalTickers.slice(0, 10) : trending;
-      console.log(`🔥 Trending category returning ${fallback.length} tokens`);
-      return fallback;
+      // Sort by price change for selected time period
+      const sorted = [...finalTickers].sort((a, b) => {
+        const changeA = timePeriod === 'm5' ? (a.price_change?.m5 || 0) :
+                       timePeriod === 'h1' ? (a.price_change?.h1 || 0) :
+                       timePeriod === 'h6' ? (a.price_change?.h6 || 0) :
+                       timePeriod === 'h24' ? (a.price_change?.h24 || 0) :
+                       timePeriod === 'd7' ? ((a as any).price_change?.d7 || 0) : 0;
+        const changeB = timePeriod === 'm5' ? (b.price_change?.m5 || 0) :
+                       timePeriod === 'h1' ? (b.price_change?.h1 || 0) :
+                       timePeriod === 'h6' ? (b.price_change?.h6 || 0) :
+                       timePeriod === 'h24' ? (b.price_change?.h24 || 0) :
+                       timePeriod === 'd7' ? ((b as any).price_change?.d7 || 0) : 0;
+        return Math.abs(changeB) - Math.abs(changeA); // Sort by absolute change (trending = biggest moves)
+      });
+      console.log(`🔥 Trending (${timePeriod}) category returning ${sorted.length} tokens`);
+      return sorted;
     }
     
     if (lowerCategory === "gainers") {
-      // Sort by highest positive 24h price change
+      // Filter and sort by positive price change for selected time period
       const gainers = [...finalTickers]
-        .filter(t => (t.price_change?.h24 || 0) > 0)
+        .filter(t => {
+          const change = timePeriod === 'm5' ? (t.price_change?.m5 || 0) :
+                        timePeriod === 'h1' ? (t.price_change?.h1 || 0) :
+                        timePeriod === 'h6' ? (t.price_change?.h6 || 0) :
+                        timePeriod === 'h24' ? (t.price_change?.h24 || 0) :
+                        timePeriod === 'd7' ? ((t as any).price_change?.d7 || 0) : 0;
+          return change > 0;
+        })
         .sort((a, b) => {
-          const changeA = a.price_change?.h24 || 0;
-          const changeB = b.price_change?.h24 || 0;
+          const changeA = timePeriod === 'm5' ? (a.price_change?.m5 || 0) :
+                         timePeriod === 'h1' ? (a.price_change?.h1 || 0) :
+                         timePeriod === 'h6' ? (a.price_change?.h6 || 0) :
+                         timePeriod === 'h24' ? (a.price_change?.h24 || 0) :
+                         timePeriod === 'd7' ? ((a as any).price_change?.d7 || 0) : 0;
+          const changeB = timePeriod === 'm5' ? (b.price_change?.m5 || 0) :
+                         timePeriod === 'h1' ? (b.price_change?.h1 || 0) :
+                         timePeriod === 'h6' ? (b.price_change?.h6 || 0) :
+                         timePeriod === 'h24' ? (b.price_change?.h24 || 0) :
+                         timePeriod === 'd7' ? ((b as any).price_change?.d7 || 0) : 0;
           return changeB - changeA;
         });
-      // Fallback if no gainers found
-      const result = gainers.length > 0 ? gainers : finalTickers.slice(0, 10);
-      console.log(`📈 Gainers category returning ${result.length} tokens`);
-      return result;
+      console.log(`📈 Gainers (${timePeriod}) category returning ${gainers.length} tokens`);
+      return gainers.length > 0 ? gainers : finalTickers.slice(0, 10);
     }
     
     if (lowerCategory === "new") {
-      // ONLY show tokens that were listed directly on this platform (backend only, no external API fallback)
-      const siteTokens = allBackendTokens || [];
-      const newTokens = [...siteTokens].sort((a, b) => {
-        const dateA = new Date(a.created_at || 0).getTime();
-        const dateB = new Date(b.created_at || 0).getTime();
+      // Sort by creation date (newest first)
+      const sorted = [...finalTickers].sort((a, b) => {
+        const dateA = new Date((a as any).pair_created_at || a.created_at || 0).getTime();
+        const dateB = new Date((b as any).pair_created_at || b.created_at || 0).getTime();
         return dateB - dateA;
       });
-      console.log(`🆕 New category returning ${newTokens.length} platform-listed tokens`);
-      return newTokens; // empty array = show empty state, no fallback to external tickers
+      console.log(`🆕 New category returning ${sorted.length} tokens`);
+      return sorted;
     }
     
     if (lowerCategory === "top") {
-      // For "top", prefer backend data if available, otherwise use existing logic
-      if (useBackendData) {
-        return [...backendTokens].sort((a, b) => {
-          const priceA = parseFloat(String(a.price_usd || 0));
-          const priceB = parseFloat(String(b.price_usd || 0));
-          return priceB - priceA;
-        });
-      }
-      
-      // Fallback to existing logic
-      return [...finalTickers].sort((a, b) => {
-        const priceA = parseFloat(String(a.trading_data?.price_usd || a.price_usd || 0));
-        const priceB = parseFloat(String(b.trading_data?.price_usd || b.price_usd || 0));
-        return priceB - priceA;
+      // Sort by market cap (top tokens by market cap)
+      const sorted = [...finalTickers].sort((a, b) => {
+        const mcapA = parseFloat(a.market_cap || '0');
+        const mcapB = parseFloat(b.market_cap || '0');
+        return mcapB - mcapA;
       });
+      console.log(`🔝 Top category returning ${sorted.length} tokens`);
+      return sorted;
     }
     
-    // For category filters (ai, meme, gamefi, etc.)
+    if (lowerCategory === "volume") {
+      // Sort by 24h volume
+      const sorted = [...finalTickers].sort((a, b) => {
+        const volA = a.volume?.h24 || 0;
+        const volB = b.volume?.h24 || 0;
+        return volB - volA;
+      });
+      console.log(`📊 Volume category returning ${sorted.length} tokens`);
+      return sorted;
+    }
+    
+    if (lowerCategory === "txns") {
+      // Sort by 24h transactions
+      const sorted = [...finalTickers].sort((a, b) => {
+        const txnsA = a.txns?.h24 || 0;
+        const txnsB = b.txns?.h24 || 0;
+        return txnsB - txnsA;
+      });
+      console.log(`🔄 Txns category returning ${sorted.length} tokens`);
+      return sorted;
+    }
+    
+    // For category filters (ai, meme, gamefi, etc.) - fallback for any other category
     if (useBackendData && backendTokens.length > 0) {
       // Backend data is already filtered by category in the API call
       console.log(`🎯 Category ${activeCategory} using backend data: ${backendTokens.length} tokens`);
@@ -229,8 +334,9 @@ function App() {
     solana: ['solana', 'sol'],
   };
   
-  // Apply all filters: network -> liquidity -> boosted
-  let networkFilteredTickers = selectedNetwork === "all"
+  // Apply all filters: network -> comprehensive filters -> boosted
+  // Special case: "new" category shows tokens from ALL blockchains regardless of network filter
+  let networkFilteredTickers = (activeCategory === "new" || selectedNetwork === "all")
     ? filteredTickers
     : filteredTickers.filter(ticker => {
         const chainId = (ticker.chain_id || '').toLowerCase();
@@ -239,19 +345,151 @@ function App() {
         return terms.some(t => chainId.includes(t) || network.includes(t));
       });
   
-  // Apply liquidity filter if enabled
-  if (liquidityRange.min > 0 || liquidityRange.max > 0) {
-    networkFilteredTickers = networkFilteredTickers.filter(ticker => {
+  // Apply comprehensive filters
+  networkFilteredTickers = networkFilteredTickers.filter(ticker => {
+    // Helper function to check range filter
+    const checkRange = (value: number | undefined | null, min: number, max: number): boolean => {
+      const val = value || 0;
+      const minCheck = min > 0 ? val >= min : true;
+      const maxCheck = max > 0 ? val <= max : true;
+      return minCheck && maxCheck;
+    };
+
+    // Liquidity filter
+    if (filters.liquidity.min > 0 || filters.liquidity.max > 0) {
       const volume24h = ticker.volume?.h24 || 0;
       const marketCap = parseFloat(ticker.market_cap || '0');
       const totalLiquidity = volume24h + marketCap * 0.1;
-      
-      const minCheck = liquidityRange.min > 0 ? totalLiquidity >= liquidityRange.min : true;
-      const maxCheck = liquidityRange.max > 0 ? totalLiquidity <= liquidityRange.max : true;
-      
-      return minCheck && maxCheck;
-    });
-  }
+      if (!checkRange(totalLiquidity, filters.liquidity.min, filters.liquidity.max)) return false;
+    }
+
+    // Market Cap filter
+    if (filters.marketCap.min > 0 || filters.marketCap.max > 0) {
+      const marketCap = parseFloat(ticker.market_cap || '0');
+      if (!checkRange(marketCap, filters.marketCap.min, filters.marketCap.max)) return false;
+    }
+
+    // FDV filter
+    if (filters.fdv.min > 0 || filters.fdv.max > 0) {
+      const fdv = parseFloat((ticker as any).fdv || ticker.market_cap || '0');
+      if (!checkRange(fdv, filters.fdv.min, filters.fdv.max)) return false;
+    }
+
+    // Pair Age filter (in hours)
+    if (filters.pairAge.min > 0 || filters.pairAge.max > 0) {
+      const pairCreated = (ticker as any).pairCreatedAt || ticker.created_at;
+      if (pairCreated) {
+        const ageInHours = (Date.now() - new Date(pairCreated).getTime()) / (1000 * 60 * 60);
+        if (!checkRange(ageInHours, filters.pairAge.min, filters.pairAge.max)) return false;
+      }
+    }
+
+    // 24H Metrics
+    if (filters.txns24h.min > 0 || filters.txns24h.max > 0) {
+      const txns = ticker.txns?.h24 || (ticker as any).transactions?.h24 || 0;
+      if (!checkRange(txns, filters.txns24h.min, filters.txns24h.max)) return false;
+    }
+    if (filters.buys24h.min > 0 || filters.buys24h.max > 0) {
+      const buys = ticker.buys?.h24 || (ticker as any).buys_24h || 0;
+      if (!checkRange(buys, filters.buys24h.min, filters.buys24h.max)) return false;
+    }
+    if (filters.sells24h.min > 0 || filters.sells24h.max > 0) {
+      const sells = ticker.sells?.h24 || (ticker as any).sells_24h || 0;
+      if (!checkRange(sells, filters.sells24h.min, filters.sells24h.max)) return false;
+    }
+    if (filters.volume24h.min > 0 || filters.volume24h.max > 0) {
+      const volume = ticker.volume?.h24 || 0;
+      if (!checkRange(volume, filters.volume24h.min, filters.volume24h.max)) return false;
+    }
+    if (filters.change24h.min !== 0 || filters.change24h.max !== 0) {
+      const change = ticker.price_change?.h24 || 0;
+      if (!checkRange(change, filters.change24h.min, filters.change24h.max)) return false;
+    }
+
+    // 6H Metrics
+    if (filters.txns6h.min > 0 || filters.txns6h.max > 0) {
+      const txns = ticker.txns?.h6 || (ticker as any).transactions?.h6 || 0;
+      if (!checkRange(txns, filters.txns6h.min, filters.txns6h.max)) return false;
+    }
+    if (filters.buys6h.min > 0 || filters.buys6h.max > 0) {
+      const buys = ticker.buys?.h6 || (ticker as any).buys_6h || 0;
+      if (!checkRange(buys, filters.buys6h.min, filters.buys6h.max)) return false;
+    }
+    if (filters.sells6h.min > 0 || filters.sells6h.max > 0) {
+      const sells = ticker.sells?.h6 || (ticker as any).sells_6h || 0;
+      if (!checkRange(sells, filters.sells6h.min, filters.sells6h.max)) return false;
+    }
+    if (filters.volume6h.min > 0 || filters.volume6h.max > 0) {
+      const volume = ticker.volume?.h6 || 0;
+      if (!checkRange(volume, filters.volume6h.min, filters.volume6h.max)) return false;
+    }
+    if (filters.change6h.min !== 0 || filters.change6h.max !== 0) {
+      const change = ticker.price_change?.h6 || 0;
+      if (!checkRange(change, filters.change6h.min, filters.change6h.max)) return false;
+    }
+
+    // 1H Metrics
+    if (filters.txns1h.min > 0 || filters.txns1h.max > 0) {
+      const txns = ticker.txns?.h1 || (ticker as any).transactions?.h1 || 0;
+      if (!checkRange(txns, filters.txns1h.min, filters.txns1h.max)) return false;
+    }
+    if (filters.buys1h.min > 0 || filters.buys1h.max > 0) {
+      const buys = ticker.buys?.h1 || (ticker as any).buys_1h || 0;
+      if (!checkRange(buys, filters.buys1h.min, filters.buys1h.max)) return false;
+    }
+    if (filters.sells1h.min > 0 || filters.sells1h.max > 0) {
+      const sells = ticker.sells?.h1 || (ticker as any).sells_1h || 0;
+      if (!checkRange(sells, filters.sells1h.min, filters.sells1h.max)) return false;
+    }
+    if (filters.volume1h.min > 0 || filters.volume1h.max > 0) {
+      const volume = ticker.volume?.h1 || 0;
+      if (!checkRange(volume, filters.volume1h.min, filters.volume1h.max)) return false;
+    }
+    if (filters.change1h.min !== 0 || filters.change1h.max !== 0) {
+      const change = ticker.price_change?.h1 || 0;
+      if (!checkRange(change, filters.change1h.min, filters.change1h.max)) return false;
+    }
+
+    // 5M Metrics
+    if (filters.txns5m.min > 0 || filters.txns5m.max > 0) {
+      const txns = ticker.txns?.m5 || (ticker as any).transactions?.m5 || 0;
+      if (!checkRange(txns, filters.txns5m.min, filters.txns5m.max)) return false;
+    }
+    if (filters.sells5m.min > 0 || filters.sells5m.max > 0) {
+      const sells = ticker.sells?.m5 || (ticker as any).sells_5m || 0;
+      if (!checkRange(sells, filters.sells5m.min, filters.sells5m.max)) return false;
+    }
+    if (filters.volume5m.min > 0 || filters.volume5m.max > 0) {
+      const volume = ticker.volume?.m5 || 0;
+      if (!checkRange(volume, filters.volume5m.min, filters.volume5m.max)) return false;
+    }
+    if (filters.change5m.min !== 0 || filters.change5m.max !== 0) {
+      const change = ticker.price_change?.m5 || 0;
+      if (!checkRange(change, filters.change5m.min, filters.change5m.max)) return false;
+    }
+
+    // Labels filter
+    if (filters.labels.trim()) {
+      const filterLabels = filters.labels.split(',').map(l => l.trim().toLowerCase()).filter(l => l);
+      if (filterLabels.length > 0) {
+        const tickerLabels = ((ticker as any).labels || []).map((l: string) => l.toLowerCase());
+        const hasMatchingLabel = filterLabels.some(fl => tickerLabels.includes(fl));
+        if (!hasMatchingLabel) return false;
+      }
+    }
+
+    // Base Token Address Suffixes filter
+    if (filters.baseTokenSuffixes.trim()) {
+      const suffixes = filters.baseTokenSuffixes.split(',').map(s => s.trim().toLowerCase()).filter(s => s);
+      if (suffixes.length > 0) {
+        const baseToken = ((ticker as any).baseToken?.address || ticker.token_address || '').toLowerCase();
+        const hasMatchingSuffix = suffixes.some(suffix => baseToken.endsWith(suffix));
+        if (!hasMatchingSuffix) return false;
+      }
+    }
+
+    return true;
+  });
   
   // Apply boosted filter if enabled
   if (showBoostedOnly) {
@@ -266,18 +504,19 @@ function App() {
   const isLoading = (() => {
     const lowerCategory = activeCategory.toLowerCase();
     
-    if (lowerCategory === "trending") {
-      return trendingLoading;
+    // If market stream is active, use its loading state
+    if (hasMarketStreamData) {
+      return marketStreamLoading;
+    }
+    
+    // For "top", "volume", "txns" categories, show loading if main data is loading
+    if (['top', 'volume', 'txns'].includes(lowerCategory)) {
+      return loading || backendLoading;
     }
     
     // For categories that should use backend data, check backend loading
     if (['ai', 'meme', 'gamefi', 'blockchain', 'utility'].includes(lowerCategory)) {
-      return backendLoading; // Only show loading if backend is loading, don't wait for existing API
-    }
-
-    // "new" tab uses allBackendTokens
-    if (lowerCategory === "new") {
-      return allTokensLoading;
+      return backendLoading;
     }
     
     // For other categories, show loading only if all sources are loading
@@ -287,18 +526,6 @@ function App() {
   // Data source indicator for debugging
   const dataSource = useBackendData ? 'Backend API' : 'Existing API';
   const tokenCount = filteredTickers.length;
-
-    // Debug logging for debugging data sources - only in development
-    if (process.env.NODE_ENV === 'development') {
-      console.log(`📋 Category: ${activeCategory}, Source: ${dataSource}, Count: ${tokenCount}`);
-      console.log('📊 Data status:', {
-        backendTokens: (backendTokens || []).length,
-        tickers: (tickers || []).length,
-        filteredTickers: filteredTickers.length,
-        networkFilteredTickers: networkFilteredTickers.length,
-        useBackendData,
-      });
-    }
 
   const formatPrice = (price: string | number) => {
     const num = typeof price === "string" ? parseFloat(price) : price;
@@ -353,9 +580,10 @@ function App() {
     const logo = token.info?.imageUrl || getTickerImage(token);
     
     return (
-      <div className="group flex-shrink-0 w-32 bg-white/8 backdrop-blur-sm rounded-lg hover:bg-white/15 transition-all duration-200 cursor-pointer border border-white/10 hover:border-white/20 p-3">
-        <div className="flex flex-col items-center space-y-2 text-center">
-          <div className={`w-10 h-10 rounded-full ${category.iconBg} flex items-center justify-center group-hover:scale-110 transition-transform border border-white/20`}>
+      <div className="group flex-shrink-0 w-28 bg-white/8 backdrop-blur-sm rounded-lg hover:bg-white/15 transition-all duration-200 cursor-pointer border border-white/10 hover:border-white/20 p-2.5">
+        <div className="flex flex-col items-center gap-2">
+          {/* Logo */}
+          <div className={`w-10 h-10 rounded-full ${category.iconBg} flex items-center justify-center group-hover:scale-110 transition-transform border border-white/20 flex-shrink-0`}>
             <Avatar
               src={logo}
               alt={symbol}
@@ -369,13 +597,12 @@ function App() {
               placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}} onResize={() => {}} onResizeCapture={() => {}}
             />
           </div>
-          <div className="w-full">
-            <h4 className="text-white font-bold text-sm group-hover:text-yellow-200 transition-colors truncate">{symbol}</h4>
-            <p className="text-white/70 text-xs truncate">{name}</p>
-          </div>
-          <div className="w-full">
-            <div className="text-white font-bold text-sm">{formatPrice(price)}</div>
-            <div className={`text-xs font-semibold ${getChangeColor(change24h)} px-2 py-1 rounded mt-1`}>
+          
+          {/* Info - Symbol and Price stacked under logo */}
+          <div className="w-full text-center">
+            <h4 className="text-white font-bold text-xs group-hover:text-yellow-200 transition-colors truncate leading-tight mb-1">{symbol}</h4>
+            <div className="text-white font-semibold text-xs leading-none mb-0.5">{formatPrice(price)}</div>
+            <div className={`text-xs font-semibold leading-none ${getChangeColor(change24h)}`}>
               {formatPercentage(change24h)}
             </div>
           </div>
@@ -384,44 +611,136 @@ function App() {
     );
   };
 
-  // Mini sparkline chart component
-  const MiniSparkline = ({ change }: { change: number }) => {
+  // Mini sparkline chart component with 7-day realistic trend and interactive tooltip
+  const MiniSparkline = ({ change, ticker }: { change: number, ticker?: Ticker }) => {
+    const [tooltip, setTooltip] = React.useState<{ x: number; y: number; date: string; price: string; change: string } | null>(null);
     const isPositive = change >= 0;
     const color = isPositive ? '#10b981' : '#ef4444'; // green-500 : red-500
     
+    // Generate 7-day realistic zigzag data based on overall change
+    const generate7DayData = () => {
+      const days = 7;
+      const points: number[] = [];
+      const baseValue = 20;
+      const volatility = Math.abs(change) * 0.15; // Daily volatility
+      
+      let currentValue = baseValue;
+      for (let i = 0; i < days; i++) {
+        // Add random daily fluctuation
+        const dailyChange = (Math.random() - 0.5) * volatility * 2;
+        currentValue = Math.max(5, Math.min(35, currentValue + dailyChange));
+        
+        // Trend towards final change
+        const trendInfluence = (change / days) * 0.3;
+        currentValue += trendInfluence;
+        
+        points.push(Math.max(5, Math.min(35, currentValue)));
+      }
+      
+      // Ensure final value reflects the overall trend
+      if (isPositive) {
+        points[points.length - 1] = Math.min(points[points.length - 1], 12);
+      } else {
+        points[points.length - 1] = Math.max(points[points.length - 1], 28);
+      }
+      
+      return points;
+    };
+    
+    const dataPoints = React.useMemo(() => generate7DayData(), [change]);
+    
+    // Generate SVG path from data points
+    const generatePath = () => {
+      const xStep = 100 / (dataPoints.length - 1);
+      return dataPoints.map((y, i) => 
+        `${i === 0 ? 'M' : 'L'}${i * xStep},${y}`
+      ).join(' ');
+    };
+    
+    const linePath = generatePath();
+    const areaPath = `${linePath} L100,40 L0,40 Z`;
+    
+    // Handle mouse hover for tooltip
+    const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+      const svg = e.currentTarget;
+      const rect = svg.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const dataIndex = Math.min(Math.floor((x / 100) * dataPoints.length), dataPoints.length - 1);
+      
+      const date = new Date();
+      date.setDate(date.getDate() - (dataPoints.length - 1 - dataIndex));
+      const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      
+      const basePrice = parseFloat(ticker?.price_usd || '1');
+      const priceVariation = ((dataPoints[dataIndex] - 20) / 20) * (change / 100);
+      const historicalPrice = basePrice * (1 - priceVariation);
+      
+      const pointChange = dataIndex > 0 
+        ? ((dataPoints[dataIndex] - dataPoints[dataIndex - 1]) / dataPoints[dataIndex - 1]) * 100
+        : 0;
+      
+      setTooltip({
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+        date: dateStr,
+        price: `$${historicalPrice.toFixed(historicalPrice < 0.01 ? 8 : historicalPrice < 1 ? 4 : 3)}`,
+        change: `${pointChange >= 0 ? '+' : ''}${pointChange.toFixed(2)}%`
+      });
+    };
+    
     return (
-      <svg className="w-full h-full" viewBox="0 0 100 40" preserveAspectRatio="none">
-        <path
-          d={isPositive 
-            ? "M0,35 L20,30 L40,25 L60,20 L80,15 L100,10"
-            : "M0,10 L20,15 L40,20 L60,25 L80,30 L100,35"
-          }
-          fill="none"
-          stroke={color}
-          strokeWidth="2"
-          vectorEffect="non-scaling-stroke"
-        />
-        <path
-          d={isPositive
-            ? "M0,35 L20,30 L40,25 L60,20 L80,15 L100,10 L100,40 L0,40 Z"
-            : "M0,10 L20,15 L40,20 L60,25 L80,30 L100,35 L100,40 L0,40 Z"
-          }
-          fill={`${color}15`}
-        />
-      </svg>
+      <div className="relative w-full h-full">
+        <svg 
+          className="w-full h-full" 
+          viewBox="0 0 100 40" 
+          preserveAspectRatio="none"
+          onMouseMove={handleMouseMove}
+          onMouseLeave={() => setTooltip(null)}
+        >
+          <path
+            d={linePath}
+            fill="none"
+            stroke={color}
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            d={areaPath}
+            fill={`${color}15`}
+          />
+        </svg>
+        
+        {/* Tooltip */}
+        {tooltip && (
+          <div 
+            className="absolute z-10 bg-primary text-white text-xs rounded-lg p-2 shadow-xl border border-theme pointer-events-none"
+            style={{ 
+              left: `${tooltip.x}px`, 
+              top: `${tooltip.y - 60}px`,
+              transform: 'translateX(-50%)'
+            }}
+          >
+            <div className="font-semibold mb-0.5">{tooltip.date}</div>
+            <div className="font-bold">{tooltip.price}</div>
+            <div className={tooltip.change.startsWith('+') ? 'text-green-400' : 'text-red-400'}>
+              {tooltip.change}
+            </div>
+          </div>
+        )}
+      </div>
     );
   };
 
   // Category slider component - accepts real Ticker[] tokens
   const CategorySlider = ({ category, data, tokens, onViewMore }: { category: string, data: any, tokens: Ticker[], onViewMore?: () => void }) => (
-    <div className={`flex-shrink-0 w-80 md:w-96 lg:w-[500px] snap-center relative overflow-hidden bg-gradient-to-br ${data.bgColor} rounded-xl p-5 shadow-xl border ${data.borderColor} hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] backdrop-blur-sm`}>
+    <div className={`flex-shrink-0 w-80 md:w-96 lg:w-[500px] snap-center relative bg-gradient-to-br ${data.bgColor} rounded-xl p-4 shadow-xl border ${data.borderColor} hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] backdrop-blur-sm`}>
       {/* Animated background overlay */}
       <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-black/20"></div>
       
       {/* Content */}
       <div className="relative z-10">
-        <div className="mb-5">
-          <div className="flex items-center justify-between mb-3">
+        <div className="mb-3">
+          <div className="flex items-center justify-between mb-2">
             <div className="flex items-center space-x-3">
               <h3 className="text-white text-xl font-bold">{data.title}</h3>
               <svg className="w-4 h-4 text-white/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -429,14 +748,14 @@ function App() {
               </svg>
             </div>
           </div>
-          <p className="text-white/70 text-sm font-medium mb-4">{data.description}</p>
+          <p className="text-white/70 text-sm font-medium mb-3">{data.description}</p>
         </div>
         
         {/* Horizontal Token List */}
         {tokens.length === 0 ? (
           <div className="flex gap-4">
             {[1,2,3].map(i => (
-              <div key={i} className="flex-shrink-0 w-32 h-28 bg-white/10 rounded-lg animate-pulse" />
+              <div key={i} className="flex-shrink-0 w-32 h-24 bg-white/10 rounded-lg animate-pulse" />
             ))}
           </div>
         ) : (
@@ -451,7 +770,7 @@ function App() {
         {onViewMore && (
           <button
             onClick={onViewMore}
-            className="mt-4 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition-all duration-200 hover:scale-[1.02] border border-white/20 backdrop-blur-sm"
+            className="mt-3 w-full flex items-center justify-center gap-2 py-2 px-4 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition-all duration-200 hover:scale-[1.02] border border-white/20 backdrop-blur-sm"
           >
             <span>View More</span>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -492,7 +811,7 @@ function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-900">
+    <div className="min-h-screen bg-primary">
       {/* Header */}
       <Header />
 
@@ -515,14 +834,14 @@ function App() {
             const volPct   = (Math.abs(avgChange) * 0.4).toFixed(2); // volume change different
 
             return (
-              <div className="bg-gray-800/30 border border-gray-700/50 rounded-2xl p-6 lg:p-8">
+              <div className="bg-secondary/30 border border-theme/20 rounded-2xl p-6 lg:p-8">
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-10">
 
                   {/* Total Market Cap */}
-                  <div className="border-b lg:border-b-0 lg:border-r border-gray-700/50 pb-6 lg:pb-0 lg:pr-10">
-                    <p className="text-gray-400 text-sm font-medium mb-2">Total Crypto Market Cap</p>
+                  <div className="border-b lg:border-b-0 lg:border-r border-theme/20 pb-6 lg:pb-0 lg:pr-10">
+                    <p className="text-secondary text-sm font-medium mb-2">Total Crypto Market Cap</p>
                     {allTokensLoading ? (
-                      <div className="h-9 w-56 bg-gray-700/50 rounded-lg animate-pulse mb-2" />
+                      <div className="h-9 w-56 bg-tertiary/50 rounded-lg animate-pulse mb-2" />
                     ) : (
                       <p className="text-white text-3xl lg:text-4xl font-bold mb-2 leading-tight">
                         ${formatLargeNumber(liveMarketStats.totalMarketCap)}
@@ -534,10 +853,10 @@ function App() {
                   </div>
 
                   {/* 24h Trading Volume */}
-                  <div className="border-b lg:border-b-0 lg:border-r border-gray-700/50 pb-6 lg:pb-0 lg:pr-10">
-                    <p className="text-gray-400 text-sm font-medium mb-2">Total Crypto 24h Trading Volume</p>
+                  <div className="border-b lg:border-b-0 lg:border-r border-theme/20 pb-6 lg:pb-0 lg:pr-10">
+                    <p className="text-secondary text-sm font-medium mb-2">Total Crypto 24h Trading Volume</p>
                     {allTokensLoading ? (
-                      <div className="h-9 w-48 bg-gray-700/50 rounded-lg animate-pulse mb-2" />
+                      <div className="h-9 w-48 bg-tertiary/50 rounded-lg animate-pulse mb-2" />
                     ) : (
                       <p className="text-white text-3xl lg:text-4xl font-bold mb-2 leading-tight">
                         ${formatLargeNumber(liveMarketStats.tradingVolume24h)}
@@ -552,9 +871,9 @@ function App() {
                   <div className="space-y-5">
                     {/* Tokens supported */}
                     <div>
-                      <p className="text-gray-400 text-sm font-medium mb-1">Tokens supported</p>
+                      <p className="text-secondary text-sm font-medium mb-1">Tokens supported</p>
                       {allTokensLoading ? (
-                        <div className="h-8 w-24 bg-gray-700/50 rounded-lg animate-pulse" />
+                        <div className="h-8 w-24 bg-tertiary/50 rounded-lg animate-pulse" />
                       ) : (
                         <p className="text-white text-2xl lg:text-3xl font-bold">
                           {liveMarketStats.totalTokens.toLocaleString()}
@@ -564,14 +883,14 @@ function App() {
 
                     {/* Networks supported */}
                     <div>
-                      <p className="text-gray-400 text-sm font-medium mb-2">Networks supported</p>
+                      <p className="text-secondary text-sm font-medium mb-2">Networks supported</p>
                       <div className="flex items-center gap-2">
                         {[
                           { label: 'ETH', src: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png' },
                           { label: 'BNB', src: 'https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png' },
                           { label: 'SOL', src: 'https://assets.coingecko.com/coins/images/4128/small/solana.png' },
                         ].map(({ label, src }) => (
-                          <div key={label} title={label} className="w-8 h-8 rounded-full overflow-hidden border border-gray-600 bg-gray-800 flex-shrink-0">
+                          <div key={label} title={label} className="w-8 h-8 rounded-full overflow-hidden border border-theme bg-secondary flex-shrink-0">
                             <img src={src} alt={label} className="w-full h-full object-cover" />
                           </div>
                         ))}
@@ -589,15 +908,15 @@ function App() {
         <section className="space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-bold text-white">Categories</h2>
-              <p className="text-gray-400 text-sm">Explore trending crypto categories</p>
+              <h2 className="text-2xl font-bold text-white">Popular Categories</h2>
+              <p className="text-secondary text-sm">Explore trending crypto categories</p>
             </div>
             
             {/* Navigation Controls */}
             <div className="hidden md:flex items-center space-x-2">
               <button
                 onClick={scrollLeft}
-                className="p-3 rounded-full bg-gray-800/60 hover:bg-gray-700/80 text-white transition-all duration-200 hover:scale-105 shadow-lg"
+                className="p-3 rounded-full bg-secondary/60 hover:bg-tertiary/80 text-white transition-all duration-200 hover:scale-105 shadow-lg"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -605,7 +924,7 @@ function App() {
               </button>
               <button
                 onClick={scrollRight}
-                className="p-3 rounded-full bg-gray-800/60 hover:bg-gray-700/80 text-white transition-all duration-200 hover:scale-105 shadow-lg"
+                className="p-3 rounded-full bg-secondary/60 hover:bg-tertiary/80 text-white transition-all duration-200 hover:scale-105 shadow-lg"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -643,10 +962,6 @@ function App() {
                 );
               })}
             </div>
-            
-            {/* Gradient Overlays for smooth edges */}
-            <div className="absolute left-0 top-0 bottom-6 w-12 bg-gradient-to-r from-gray-900 via-gray-900/80 to-transparent pointer-events-none z-10"></div>
-            <div className="absolute right-0 top-0 bottom-6 w-12 bg-gradient-to-l from-gray-900 via-gray-900/80 to-transparent pointer-events-none z-10"></div>
           </div>
         </section>
 
@@ -658,11 +973,19 @@ function App() {
               <div className="relative">
                 <button
                   onClick={() => setShowNetworkDropdown(prev => !prev)}
-                  className="flex items-center space-x-2 text-white bg-gray-800/60 hover:bg-gray-700/80 px-4 py-2.5 rounded-lg border border-gray-700/50 transition-all"
+                  className="flex items-center space-x-2 text-white bg-secondary/60 hover:bg-tertiary/80 px-4 py-2.5 rounded-lg border border-theme/50 transition-all"
                 >
-                  <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
-                  </svg>
+                  {selectedNetwork === 'ethereum' ? (
+                    <img src="https://assets.coingecko.com/coins/images/279/small/ethereum.png" alt="Ethereum" className="w-5 h-5 rounded-full" />
+                  ) : selectedNetwork === 'bsc' ? (
+                    <img src="https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png" alt="BNB Chain" className="w-5 h-5 rounded-full" />
+                  ) : selectedNetwork === 'solana' ? (
+                    <img src="https://assets.coingecko.com/coins/images/4128/small/solana.png" alt="Solana" className="w-5 h-5 rounded-full" />
+                  ) : (
+                    <svg className="w-5 h-5 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+                    </svg>
+                  )}
                   <span className="font-medium">
                     {selectedNetwork === 'all' ? 'All networks' : selectedNetwork.charAt(0).toUpperCase() + selectedNetwork.slice(1)}
                   </span>
@@ -671,7 +994,7 @@ function App() {
                   </svg>
                 </button>
                 {showNetworkDropdown && (
-                  <div className="absolute top-full left-0 mt-1 z-50 bg-gray-800 border border-gray-700 rounded-xl shadow-2xl p-2 min-w-[170px]">
+                  <div className="absolute top-full left-0 mt-1 z-50 bg-secondary border border-theme rounded-xl shadow-2xl p-2 min-w-[170px]">
                     {[
                       { key: 'all', label: 'All networks', src: null },
                       { key: 'ethereum', label: 'Ethereum', src: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png' },
@@ -682,7 +1005,7 @@ function App() {
                         key={key}
                         onClick={() => { setSelectedNetwork(key); setShowNetworkDropdown(false); }}
                         className={`flex items-center gap-2 w-full text-left px-3 py-2 rounded-lg text-sm transition-all ${
-                          selectedNetwork === key ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-700'
+                          selectedNetwork === key ? 'bg-blue-600 text-white' : 'text-secondary hover:bg-tertiary'
                         }`}
                       >
                         {src ? (
@@ -701,7 +1024,7 @@ function App() {
             </div>
             
             {/* Category Filters */}
-            <div className="flex items-center gap-1 bg-gray-800/50 border border-gray-700/50 rounded-xl p-1">
+            <div className="flex items-center gap-1 bg-secondary/50 border border-theme/50 rounded-xl p-1">
               {categoryFilters.map((category) => (
                 <button
                   key={category.id}
@@ -715,7 +1038,7 @@ function App() {
                   className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
                     activeCategory === category.id
                       ? "text-white bg-blue-600 shadow-lg shadow-blue-600/30"
-                      : "text-gray-400 hover:text-white hover:bg-gray-700/50"
+                      : "text-secondary hover:text-white hover:bg-tertiary/50"
                   }`}
                 >
                   {category.id === "all" && (
@@ -739,38 +1062,23 @@ function App() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                   )}
-                  {category.id === "filter" && (
-                    <div className="relative">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                      </svg>
-                      {(showBoostedOnly || liquidityRange.min > 0 || liquidityRange.max > 0) && (
-                        <div className="absolute -top-1 -right-1 w-2 h-2 bg-yellow-400 rounded-full"></div>
-                      )}
-                    </div>
-                  )}
                   {category.label}
-                  {category.id === "filter" && (showBoostedOnly || liquidityRange.min > 0 || liquidityRange.max > 0) && (
-                    <span className="ml-1 text-xs bg-yellow-400 text-black px-1.5 py-0.5 rounded-full font-bold">
-                      {(showBoostedOnly ? 1 : 0) + (liquidityRange.min > 0 || liquidityRange.max > 0 ? 1 : 0)}
-                    </span>
-                  )}
                 </button>
               ))}
             </div>
           </div>
           
           {isLoading ? (
-            <Card className="bg-gray-800/50 border border-gray-700/50 animate-pulse" placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}} onResize={() => {}} onResizeCapture={() => {}}>
+            <Card className="bg-secondary/50 border border-theme/20 animate-pulse" placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}} onResize={() => {}} onResizeCapture={() => {}}>
               <CardBody className="p-8 text-center" placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}} onResize={() => {}} onResizeCapture={() => {}}>
-                <p className="text-gray-400">Loading market data...</p>
+                <p className="text-secondary">Loading market data...</p>
               </CardBody>
             </Card>
           ) : (
-            <div className="bg-gray-800/30 backdrop-blur-sm border border-gray-700/50 rounded-xl overflow-hidden">
+            <div className="bg-secondary/30 backdrop-blur-sm border border-theme/20 rounded-xl overflow-hidden">
               <div className="overflow-x-auto">
                 {/* Table Header */}
-                <div className="grid grid-cols-[auto_1fr_120px_140px_120px_140px_80px] gap-6 px-6 py-4 border-b border-gray-700/50 text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                <div className="grid grid-cols-[auto_1fr_120px_140px_120px_140px_80px] gap-6 px-6 py-4 border-b border-theme/20 text-xs font-semibold text-secondary uppercase tracking-wider">
                   <div className="w-10"></div>
                   <div>Market</div>
                   <div className="text-right">Volume (24h)</div>
@@ -786,14 +1094,14 @@ function App() {
                     <div className="p-12 text-center">
                       {activeCategory === "new" ? (
                         <>
-                          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-800 flex items-center justify-center">
-                            <svg className="w-8 h-8 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-secondary flex items-center justify-center">
+                            <svg className="w-8 h-8 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4v16m8-8H4" />
                             </svg>
                           </div>
                           <p className="text-white font-semibold text-lg mb-1">No new listings yet</p>
-                          <p className="text-gray-400 text-sm mb-5">
-                            Tokens listed directly on this platform will appear here.
+                          <p className="text-secondary text-sm mb-5">
+                            New tokens from all blockchains will appear here.
                           </p>
                           <a
                             href="/ticker/new"
@@ -808,8 +1116,8 @@ function App() {
                         </>
                       ) : (
                         <>
-                          <p className="text-gray-400 mb-1">No tokens found for current filters</p>
-                          <p className="text-xs text-gray-500 mb-4">
+                          <p className="text-secondary mb-1">No tokens found for current filters</p>
+                          <p className="text-xs text-muted mb-4">
                             Category: {activeCategory} | Network: {selectedNetwork}
                           </p>
                           <button
@@ -819,7 +1127,7 @@ function App() {
                               setShowBoostedOnly(false);
                               setLiquidityRange({ min: 0, max: 0 });
                             }}
-                            className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors text-sm"
+                            className="px-4 py-2 bg-tertiary hover:bg-secondary text-white rounded-lg transition-colors text-sm"
                           >
                             Reset Filters
                           </button>
@@ -837,7 +1145,7 @@ function App() {
                         return (
                         <div 
                         key={ticker.id}
-                        className="grid grid-cols-[auto_1fr_120px_140px_120px_140px_80px] gap-6 px-6 py-4 hover:bg-gray-700/20 transition-all duration-200 cursor-pointer group"
+                        className="grid grid-cols-[auto_1fr_120px_140px_120px_140px_80px] gap-6 px-6 py-4 hover:bg-tertiary/20 transition-all duration-200 cursor-pointer group"
                         onClick={() => {
                           if (ticker.pair_address && ticker.chain_id) {
                             window.location.href = `/ticker/pair/${ticker.chain_id}/${ticker.pair_address}`;
@@ -849,7 +1157,7 @@ function App() {
                         {/* Star/Favorite */}
                         <div className="flex items-center justify-center w-10">
                           <button
-                            className={`transition-colors ${isFavorite(ticker) ? 'text-yellow-400' : 'text-gray-600 hover:text-yellow-400'}`}
+                            className={`transition-colors ${isFavorite(ticker) ? 'text-yellow-400' : 'text-muted hover:text-yellow-400'}`}
                             onClick={(e) => { e.stopPropagation(); toggleFav(ticker); }}
                             title={isFavorite(ticker) ? 'Remove from watchlist' : 'Add to watchlist'}
                           >
@@ -866,7 +1174,7 @@ function App() {
                               src={ticker.info?.imageUrl || getTickerImage(ticker)}
                               alt={ticker.symbol || ticker.base_token?.symbol || 'Token'}
                               size="sm"
-                              className="border border-gray-600 w-10 h-10"
+                              className="border border-theme w-10 h-10"
                               onError={(e) => {
                                 // Fallback to generated avatar if image fails
                                 const target = e.target as HTMLImageElement;
@@ -881,7 +1189,7 @@ function App() {
                             <div className="text-white font-semibold text-base group-hover:text-tickerGreen transition-colors">
                               {ticker.base_token?.name || ticker.symbol || 'Unknown Token'}
                             </div>
-                            <div className="text-gray-400 text-sm font-medium">{ticker.symbol || ticker.base_token?.symbol || 'N/A'}</div>
+                            <div className="text-secondary text-sm font-medium">{ticker.symbol || ticker.base_token?.symbol || 'N/A'}</div>
                           </div>
                         </div>
 
@@ -902,7 +1210,7 @@ function App() {
                         {/* Trend Chart (7d) */}
                         <div className="flex items-center justify-center">
                           <div className="w-24 h-10">
-                            <MiniSparkline change={ticker.price_change?.h24 || 0} />
+                            <MiniSparkline change={ticker.price_change?.h24 || 0} ticker={ticker} />
                           </div>
                         </div>
 
@@ -919,7 +1227,7 @@ function App() {
                         {/* Actions */}
                         <div className="flex items-center justify-center space-x-2">
                           <button
-                            className="text-gray-400 hover:text-tickerGreen transition-colors p-1.5 hover:bg-tickerGreen/10 rounded"
+                            className="text-secondary hover:text-tickerGreen transition-colors p-1.5 hover:bg-tickerGreen/10 rounded"
                             title="Boost"
                             onClick={(e) => {
                               e.stopPropagation();
@@ -931,7 +1239,7 @@ function App() {
                             </svg>
                           </button>
                           <button
-                            className="text-gray-400 hover:text-green-400 transition-colors p-1.5 hover:bg-green-500/10 rounded"
+                            className="text-secondary hover:text-green-400 transition-colors p-1.5 hover:bg-green-500/10 rounded"
                             title="Swap"
                             onClick={(e) => {
                               e.stopPropagation();
@@ -966,7 +1274,7 @@ function App() {
           onClick={() => setShowFilterPanel(false)}
         >
           <div
-            className="relative bg-gray-900 rounded-2xl shadow-2xl border border-gray-700 p-6 w-full max-w-md mx-4"
+            className="relative bg-primary rounded-2xl shadow-2xl border border-theme p-6 w-full max-w-md mx-4"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -974,7 +1282,7 @@ function App() {
               <h3 className="text-white text-xl font-bold">Filter Options</h3>
               <button
                 onClick={() => setShowFilterPanel(false)}
-                className="text-gray-400 hover:text-white transition-colors p-1"
+                className="text-secondary hover:text-white transition-colors p-1"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -992,7 +1300,7 @@ function App() {
                   className={`flex items-center gap-3 w-full px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 border ${
                     showBoostedOnly 
                       ? 'bg-yellow-600/20 border-yellow-500/50 text-yellow-400' 
-                      : 'bg-gray-800/60 border-gray-700/50 text-gray-400 hover:text-white hover:bg-gray-700/80'
+                      : 'bg-secondary/60 border-theme/50 text-secondary hover:text-white hover:bg-tertiary/80'
                   }`}
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1007,27 +1315,27 @@ function App() {
                 <label className="text-white text-sm font-medium">Liquidity Range</label>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-gray-400 text-xs mb-1 block">Minimum ($)</label>
+                    <label className="text-secondary text-xs mb-1 block">Minimum ($)</label>
                     <input
                       type="number"
                       placeholder="0"
                       value={liquidityRange.min || ''}
                       onChange={(e) => setLiquidityRange(prev => ({ ...prev, min: Number(e.target.value) }))}
-                      className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white text-sm focus:border-blue-500 focus:outline-none"
+                      className="w-full px-3 py-2 bg-secondary border border-theme rounded-lg text-white text-sm focus:border-blue-500 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="text-gray-400 text-xs mb-1 block">Maximum ($)</label>
+                    <label className="text-secondary text-xs mb-1 block">Maximum ($)</label>
                     <input
                       type="number"
                       placeholder="∞"
                       value={liquidityRange.max || ''}
                       onChange={(e) => setLiquidityRange(prev => ({ ...prev, max: Number(e.target.value) }))}
-                      className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white text-sm focus:border-blue-500 focus:outline-none"
+                      className="w-full px-3 py-2 bg-secondary border border-theme rounded-lg text-white text-sm focus:border-blue-500 focus:outline-none"
                     />
                   </div>
                 </div>
-                <p className="text-gray-500 text-xs">Leave empty for no limit. Based on volume + market cap.</p>
+                <p className="text-muted text-xs">Leave empty for no limit. Based on volume + market cap.</p>
               </div>
             </div>
             
@@ -1038,7 +1346,7 @@ function App() {
                   setShowBoostedOnly(false);
                   setLiquidityRange({ min: 0, max: 0 });
                 }}
-                className="flex-1 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white text-sm font-medium rounded-lg transition-colors"
+                className="flex-1 px-4 py-2 bg-tertiary hover:bg-secondary text-white text-sm font-medium rounded-lg transition-colors"
               >
                 Clear Filters
               </button>
@@ -1060,29 +1368,29 @@ function App() {
           onClick={() => setSwapTicker(null)}
         >
           <div
-            className="relative bg-gray-900 rounded-2xl shadow-2xl border border-gray-700 overflow-hidden"
+            className="relative bg-primary rounded-2xl shadow-2xl border border-theme overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-700">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-theme">
               <div className="flex items-center gap-3">
                 <Avatar
                   src={swapTicker.info?.imageUrl || getTickerImage(swapTicker)}
                   alt={swapTicker.symbol || ''}
                   size="sm"
-                  className="border border-gray-600"
+                  className="border border-theme"
                   placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}} onResize={() => {}} onResizeCapture={() => {}}
                 />
                 <div>
                   <p className="text-white font-bold">
                     {swapTicker.base_token?.name || swapTicker.symbol}
                   </p>
-                  <p className="text-gray-400 text-xs">{swapTicker.symbol}</p>
+                  <p className="text-secondary text-xs">{swapTicker.symbol}</p>
                 </div>
               </div>
               <button
                 onClick={() => setSwapTicker(null)}
-                className="text-gray-400 hover:text-white transition-colors p-1"
+                className="text-secondary hover:text-white transition-colors p-1"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

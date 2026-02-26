@@ -37,7 +37,11 @@ export default function RootLayout({
     <html lang="en">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased touch-manipulation`}
-        style={{ touchAction: 'manipulation' }}
+        style={{ 
+          touchAction: 'manipulation',
+          backgroundColor: 'var(--bg-primary)',
+          color: 'var(--text-primary)'
+        }}
       >
         <AppKit>
           <ConfigValidator />

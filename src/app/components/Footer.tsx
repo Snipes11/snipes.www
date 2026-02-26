@@ -22,7 +22,7 @@ export default function Footer() {
   const menuLinks = [
     { name: "Boost Ticker", link: "/pay/trending" },
     { name: "Watchlist", link: "/watchlist" },
-    { name: "Boost Visibility", link: "/pay/ads" },
+    { name: "Advertise", link: "/pay/ads" },
   ];
 
   return (

@@ -211,12 +211,29 @@ const enrichWithCoinGecko = async (tokens: Ticker[]): Promise<Ticker[]> => {
           });
         }
       } catch (e: any) {
-        console.error(`❌ [CoinGecko] Price enrichment failed for ${platform}:`, {
-          message: e.message,
-          status: e.response?.status,
-          statusText: e.response?.statusText,
-          data: e.response?.data,
-        });
+        // More robust error logging
+        const errorDetails: any = {
+          message: e.message || 'Unknown error',
+          errorType: e.name || 'Error',
+        };
+        
+        if (e.response) {
+          // HTTP error response
+          errorDetails.status = e.response.status;
+          errorDetails.statusText = e.response.statusText;
+          errorDetails.data = e.response.data;
+        } else if (e.request) {
+          // Request was made but no response received
+          errorDetails.type = 'No response received';
+        } else {
+          // Something else happened
+          errorDetails.type = 'Request setup error';
+        }
+        
+        if (e.code) errorDetails.code = e.code; // Network errors like ETIMEDOUT
+        
+        console.warn(`⚠️ [CoinGecko] Price enrichment failed for ${platform} (${chunk.length} tokens):`, errorDetails);
+        // Continue with next batch instead of breaking
       }
     }
 
@@ -355,13 +372,23 @@ const fetchBackendTokens = async (category?: string, size: number = 100): Promis
     return enrichedTokens;
     
   } catch (error: any) {
-    console.error(`❌ [Backend] Error fetching ${category || 'all'} tokens:`, {
-      message: error.message,
-      status: error.response?.status,
-      statusText: error.response?.statusText,
-      data: error.response?.data,
-      url: error.config?.url
-    });
+    const errorDetails: any = {
+      message: error.message || 'Unknown error',
+      errorType: error.name || 'Error',
+    };
+    
+    if (error.response) {
+      errorDetails.status = error.response.status;
+      errorDetails.statusText = error.response.statusText;
+      errorDetails.data = error.response.data;
+    } else if (error.request) {
+      errorDetails.type = 'No response received';
+    }
+    
+    if (error.config?.url) errorDetails.url = error.config.url;
+    if (error.code) errorDetails.code = error.code;
+    
+    console.warn(`⚠️ [Backend] Error fetching ${category || 'all'} tokens:`, errorDetails);
     
     // Return empty array on error instead of throwing
     return [];
@@ -397,8 +424,8 @@ export const useBackendTokenStats = () => {
           const count = response.data?.meta?.totalItems || 0;
           stats[category.toLowerCase()] = count;
           total += count;
-        } catch (error) {
-          console.error(`Error fetching ${category} count:`, error);
+        } catch (error: any) {
+          console.warn(`⚠️ [Backend] Error fetching ${category} count:`, error.message || error);
           stats[category.toLowerCase()] = 0;
         }
       }

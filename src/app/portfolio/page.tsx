@@ -15,9 +15,9 @@ import AddHoldingModal from "../components/portfolio/AddHoldingModal";
 import { usePortfolio } from "../utils/usePortfolio";
 
 export default function PortfolioPage() {
-  const { isConnected } = useAppKitAccount();
-  const { holdings, liveHoldings, summary, loading, refetch, addHolding, removeHolding } =
-    usePortfolio();
+  const { isConnected, address } = useAppKitAccount();
+  const { holdings, liveHoldings, summary, loading, scanning, refetch, addHolding, removeHolding } =
+    usePortfolio(address);
   const [mounted, setMounted] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [hideBalance, setHideBalance] = useState(false);
@@ -59,6 +59,9 @@ export default function PortfolioPage() {
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-2">
                 <span className="text-white text-lg font-bold">My Portfolio</span>
+                {scanning && (
+                  <span className="text-xs text-gray-400 animate-pulse">Scanning wallet...</span>
+                )}
               </div>
               <div className="flex items-center gap-3">
                 <button
@@ -71,9 +74,10 @@ export default function PortfolioPage() {
                 <button
                   onClick={() => setShowModal(true)}
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-green-500 hover:bg-green-600 text-white text-sm font-medium rounded-lg transition-colors"
+                  title="Manually add a token from any network"
                 >
                   <FaPlus size={12} />
-                  Add
+                  Add Manual
                 </button>
               </div>
             </div>
@@ -99,8 +103,26 @@ export default function PortfolioPage() {
             <div className="bg-gray-900 rounded-2xl p-4">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-white font-semibold">Your Assets</h2>
-                <span className="text-gray-400 text-sm">{liveHoldings.length} tokens</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-gray-400 text-sm">{liveHoldings.length} tokens</span>
+                  {isConnected && (
+                    <button
+                      onClick={refetch}
+                      disabled={scanning || loading}
+                      className="text-xs text-blue-400 hover:text-blue-300 transition-colors disabled:opacity-50"
+                      title="Refresh wallet scan"
+                    >
+                      {scanning ? "Scanning..." : "Refresh"}
+                    </button>
+                  )}
+                </div>
               </div>
+              {isConnected && liveHoldings.length === 0 && !loading && (
+                <div className="text-center text-gray-400 py-8">
+                  <p className="mb-2">No tokens found in your wallet</p>
+                  <p className="text-sm">SOL and SPL tokens are automatically detected</p>
+                </div>
+              )}
               <AssetsTab
                 liveHoldings={liveHoldings}
                 loading={loading}

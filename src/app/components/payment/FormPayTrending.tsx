@@ -300,9 +300,9 @@ export default function FormPayAds({
             <h3 className="text-white font-bold text-lg">Choose Boost Duration</h3>
             {hasSelectedDuration && <FaCheckCircle className="text-green-500 ml-auto" />}
           </div>
-          <p className="text-gray-400 text-sm mb-4">Select how long you want your token to be featured in trending</p>
+          <p className="text-gray-400 text-sm mb-6">Select how long you want your token to be featured in trending</p>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
             {boostOptions.map((option: any) => (
               <button
                 key={option.value}
@@ -318,8 +318,8 @@ export default function FormPayAds({
                 }`}
               >
                 {option.label === '1 day' && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <span className="bg-gradient-to-r from-orange-500 to-red-500 text-white text-xs font-bold px-3 py-0.5 rounded-full shadow">
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
+                    <span className="bg-gradient-to-r from-orange-500 to-red-500 text-white text-xs font-bold px-3 py-0.5 rounded-full shadow-lg whitespace-nowrap">
                       🔥 Most Popular
                     </span>
                   </div>

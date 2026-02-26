@@ -74,7 +74,14 @@ if (loading) {
                 </div>
               )}
               <div className="min-w-0">
-                <p className="text-white text-sm font-semibold truncate">{h.name}</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-white text-sm font-semibold truncate">{h.name}</p>
+                  {h.isAutoDetected && (
+                    <span className="text-[10px] px-1.5 py-0.5 bg-blue-500/20 text-blue-400 rounded border border-blue-500/30" title="Auto-detected from wallet">
+                      AUTO
+                    </span>
+                  )}
+                </div>
                 <p className="text-gray-400 text-xs">{h.symbol.toUpperCase()}</p>
               </div>
               <button

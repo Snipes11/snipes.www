@@ -25,33 +25,8 @@ export default function Searchbar() {
     }
   };
 
-  const handlePasteAddress = async () => {
-    try {
-      const text = await navigator.clipboard.readText();
-      setSearch(text);
-      setIsEnterPressed(false);
-    } catch (err) {
-      console.log('Failed to read clipboard contents: ', err);
-    }
-  };
-
   return (
-    <div className="flex-1 mx-4 flex items-center rounded-xl px-3 py-2 space-x-3 relative bg-gray-900/80 border border-gray-700/50 shadow-lg">
-      {/* Paste Address Button */}
-      <button 
-        onClick={handlePasteAddress}
-        className="flex items-center space-x-2 text-gray-400 hover:text-gray-200 transition-colors cursor-pointer flex-shrink-0"
-        title="Paste Address"
-      >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-        </svg>
-        <span className="text-sm font-medium">Paste Address</span>
-      </button>
-
-      {/* Separator */}
-      <div className="w-px h-5 bg-gray-600/50"></div>
-
+    <div className="flex-1 mx-4 flex items-center rounded-xl px-3 py-2 space-x-3 relative bg-transparent border border-gray-700/30 shadow-lg">
       {/* Search Input */}
       <div className="relative flex items-center flex-grow">
         <svg className="absolute left-3 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

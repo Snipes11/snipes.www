@@ -77,12 +77,15 @@ export default function AddHoldingModal({ onClose, onAdd }: AddHoldingModalProps
 
       {/* Modal */}
       <div className="relative w-full sm:max-w-md bg-gray-900 rounded-t-2xl sm:rounded-2xl p-6 z-10">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-white text-lg font-bold">Add Holding</h2>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-white text-lg font-bold">Manually Add Token</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-white p-1">
             <FaTimes />
           </button>
         </div>
+        <p className="text-gray-400 text-xs mb-5">
+          Solana tokens are auto-detected. Use this to track tokens from other networks or for custom tracking.
+        </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Token Search */}

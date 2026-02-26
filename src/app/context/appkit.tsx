@@ -72,6 +72,8 @@ createAppKit({
   enableInjected: true,
   enableEIP6963: true,
   enableCoinbase: true,
+  // Set default network to avoid showing network selector
+  defaultNetwork: mainnet,
 });
 
 export function AppKit({ children }: { children: React.ReactNode }) {

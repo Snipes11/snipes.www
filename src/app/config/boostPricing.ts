@@ -17,19 +17,19 @@ export const BOOST_DURATIONS = {
 // Price mapping by duration (in hours) and currency
 export const BOOST_PRICE_MAP: DurationPriceMapping = {
   [BOOST_DURATIONS.TWELVE_HOURS]: {
-    SOL: 0.1,
-    ETH: 0.01,
-    BNB: 0.05,
-  },
-  [BOOST_DURATIONS.ONE_DAY]: {
-    SOL: 0.2,
+    SOL: 2.4,
     ETH: 0.02,
     BNB: 0.1,
   },
+  [BOOST_DURATIONS.ONE_DAY]: {
+    SOL: 5.4,
+    ETH: 0.04,
+    BNB: 0.2,
+  },
   [BOOST_DURATIONS.SEVEN_DAYS]: {
-    SOL: 1.0,
-    ETH: 0.1,
-    BNB: 0.5,
+    SOL: 11.4,
+    ETH: 0.2,
+    BNB: 1.0,
   },
 };
 

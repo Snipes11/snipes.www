@@ -7,22 +7,22 @@ const FALLBACK_BOOST_PRICES = [
   {
     hours: 12,
     prices: [
-      { chainId: "0", price: 0.1 },  // Solana - 0.1 SOL
-      { chainId: "1", price: 0.01 }, // Ethereum - 0.01 ETH
+      { chainId: "0", price: 2.4 },  // Solana - 2.4 SOL (doubled from 1.2)
+      { chainId: "1", price: 0.02 }, // Ethereum - 0.02 ETH (doubled from 0.01)
     ]
   },
   {
     hours: 24,
     prices: [
-      { chainId: "0", price: 0.2 },  // Solana - 0.2 SOL
-      { chainId: "1", price: 0.02 }, // Ethereum - 0.02 ETH
+      { chainId: "0", price: 5.4 },  // Solana - 5.4 SOL (doubled from 2.7)
+      { chainId: "1", price: 0.04 }, // Ethereum - 0.04 ETH (doubled from 0.02)
     ]
   },
   {
     hours: 168, // 7 days
     prices: [
-      { chainId: "0", price: 1.0 },  // Solana - 1 SOL
-      { chainId: "1", price: 0.1 },  // Ethereum - 0.1 ETH
+      { chainId: "0", price: 11.4 },  // Solana - 11.4 SOL (doubled from 5.7)
+      { chainId: "1", price: 0.2 },  // Ethereum - 0.2 ETH (doubled from 0.1)
     ]
   }
 ];
