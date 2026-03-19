@@ -10,14 +10,14 @@ import { TokenData } from "../interface/BoostPayment.interface";
  * 3. CoinGecko API (fallback for major tokens)
  */
 
-const GUARDIS_API = "https://api.guardis.finance";
+const DEXSCREENER_API = "https://api.dexscreener.com/latest/dex";
 const PUMPFUN_API = "https://frontend-api.pump.fun";
 const COINGECKO_API = "https://api.coingecko.com/api/v3";
 
 export interface TokenFetchResult {
   success: boolean;
   data?: TokenData;
-  source?: "guardis" | "pumpfun" | "coingecko";
+  source?: "dexscreener" | "pumpfun" | "coingecko";
   error?: string;
 }
 

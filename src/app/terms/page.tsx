@@ -6,57 +6,57 @@ import { Typography } from "@material-tailwind/react";
 
 export default function TermsPage() {
   return (
-    <div style={{ backgroundColor: "#0C0C0D" }} className="text-white min-h-screen">
+    <div className="bg-primary text-white min-h-screen">
       <Header />
       
-      <main className="max-w-4xl mx-auto px-6 py-12">
-        <Typography variant="h1" className="text-4xl font-bold mb-4" style={{ color: '#5EC222' }}>
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+        <Typography variant="h1" className="text-3xl sm:text-4xl font-bold mb-3 sm:mb-4" style={{ color: '#5EC222' }}>
           Terms and Conditions
         </Typography>
         
-        <Typography className="text-sm text-gray-400 mb-8">
+        <Typography className="text-xs sm:text-sm text-gray-400 mb-6 sm:mb-8">
           Last Updated: January 30, 2026
         </Typography>
 
-        <div className="space-y-8 text-gray-300 leading-relaxed">
+        <div className="space-y-6 sm:space-y-8 text-white/80 leading-relaxed">
           <section>
-            <Typography className="text-base">
+            <Typography className="text-sm sm:text-base">
               Welcome to Tickerbooster.com. These Terms and Conditions ("Terms") govern your use of the website located at Tickerbooster.com (the "Site") and any related services provided by Jungle Labs ("Company," "we," "us," or "our").
             </Typography>
-            <Typography className="text-base mt-4">
+            <Typography className="text-sm sm:text-base mt-4">
               By accessing or using our Site, you agree to be bound by these Terms. If you disagree with any part of the terms, then you may not access the Service.
             </Typography>
           </section>
 
           <section>
-            <Typography variant="h2" className="text-2xl font-semibold text-white mb-3">
+            <Typography variant="h2" className="text-xl sm:text-2xl font-semibold text-white mb-2 sm:mb-3">
               1. Acceptance of Terms
             </Typography>
-            <Typography className="text-base">
+            <Typography className="text-sm sm:text-base">
               By creating an account, making a purchase, or simply browsing the Site, you represent that you are at least 18 years of age and legally capable of entering into binding contracts.
             </Typography>
           </section>
 
           <section>
-            <Typography variant="h2" className="text-2xl font-semibold text-white mb-3">
+            <Typography variant="h2" className="text-xl sm:text-2xl font-semibold text-white mb-2 sm:mb-3">
               2. Nature of Services
             </Typography>
-            <Typography className="text-base mb-3">
+            <Typography className="text-sm sm:text-base mb-3">
               Tickerbooster.com provides market analysis tools, social sentiment tracking for financial assets, and marketing services for cryptocurrency tokens.
             </Typography>
-            <Typography className="text-base font-semibold mb-2">
+            <Typography className="text-sm sm:text-base font-semibold mb-2">
               Standard Service Disclaimer:
             </Typography>
-            <Typography className="text-base">
+            <Typography className="text-sm sm:text-base">
               We reserve the right to withdraw or amend our Service, and any service or material we provide on the Site, in our sole discretion without notice. We will not be liable if for any reason all or any part of the Site is unavailable at any time or for any period.
             </Typography>
           </section>
 
-          <section className="bg-red-900/20 border border-red-500/50 rounded-lg p-6">
-            <Typography variant="h2" className="text-2xl font-semibold text-red-400 mb-3">
+          <section className="bg-red-900/20 border border-red-500/50 rounded-lg p-4 sm:p-6">
+            <Typography variant="h2" className="text-xl sm:text-2xl font-semibold text-red-400 mb-2 sm:mb-3">
               3. IMPORTANT FINANCIAL DISCLAIMER
             </Typography>
-            <Typography className="text-base font-semibold mb-3">
+            <Typography className="text-sm sm:text-base font-semibold mb-3">
               Please read this section carefully.
             </Typography>
             <Typography className="text-base mb-3">

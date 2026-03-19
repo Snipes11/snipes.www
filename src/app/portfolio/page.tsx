@@ -28,26 +28,26 @@ export default function PortfolioPage() {
 
   if (!mounted) {
     return (
-      <div style={{ backgroundColor: "#0C0C0D" }} className="text-white min-h-screen">
+      <div className="bg-primary text-white min-h-screen">
         <Header />
         <div className="flex items-center justify-center h-96">
-          <div className="text-center text-gray-400">Loading...</div>
+          <div className="text-center text-secondary">Loading...</div>
         </div>
       </div>
     );
   }
 
   return (
-    <div style={{ backgroundColor: "#0C0C0D" }} className="text-white min-h-screen">
+    <div className="bg-primary text-white min-h-screen">
       <Header />
       <Ads placement="top" />
 
       <div className="max-w-2xl mx-auto px-4 py-6">
         {!isConnected ? (
           <div className="flex flex-col items-center justify-center min-h-[60vh]">
-            <div className="bg-gray-900 rounded-2xl p-8 text-center max-w-sm w-full">
+            <div className="bg-secondary/30 border border-theme/20 rounded-2xl p-8 text-center max-w-sm w-full">
               <h2 className="text-white text-2xl font-bold mb-3">Portfolio</h2>
-              <p className="text-gray-400 text-sm mb-6">
+              <p className="text-secondary text-sm mb-6">
                 Connect your wallet to track your crypto holdings.
               </p>
               <SignIn />
@@ -60,13 +60,13 @@ export default function PortfolioPage() {
               <div className="flex items-center gap-2">
                 <span className="text-white text-lg font-bold">My Portfolio</span>
                 {scanning && (
-                  <span className="text-xs text-gray-400 animate-pulse">Scanning wallet...</span>
+                  <span className="text-xs text-secondary animate-pulse">Scanning wallet...</span>
                 )}
               </div>
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setHideBalance((v) => !v)}
-                  className="text-gray-400 hover:text-white transition-colors"
+                  className="text-secondary hover:text-white transition-colors"
                   title={hideBalance ? "Show balance" : "Hide balance"}
                 >
                   {hideBalance ? <FaEyeSlash /> : <FaEye />}
@@ -86,7 +86,7 @@ export default function PortfolioPage() {
             <div className="mb-6">
               {hideBalance ? (
                 <div>
-                  <p className="text-gray-400 text-sm mb-1">Current Balance</p>
+                  <p className="text-secondary text-sm mb-1">Current Balance</p>
                   <p className="text-white text-4xl font-bold tracking-tight">••••••</p>
                 </div>
               ) : (
@@ -95,16 +95,16 @@ export default function PortfolioPage() {
             </div>
 
             {/* Chart */}
-            <div className="bg-gray-900 rounded-2xl p-4 mb-6">
+            <div className="bg-secondary/30 border border-theme/20 rounded-2xl p-4 mb-6">
               <PortfolioChart holdings={holdings} />
             </div>
 
             {/* Your Assets */}
-            <div className="bg-gray-900 rounded-2xl p-4">
+            <div className="bg-secondary/30 border border-theme/20 rounded-2xl p-4">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-white font-semibold">Your Assets</h2>
                 <div className="flex items-center gap-2">
-                  <span className="text-gray-400 text-sm">{liveHoldings.length} tokens</span>
+                  <span className="text-secondary text-sm">{liveHoldings.length} tokens</span>
                   {isConnected && (
                     <button
                       onClick={refetch}
@@ -118,7 +118,7 @@ export default function PortfolioPage() {
                 </div>
               </div>
               {isConnected && liveHoldings.length === 0 && !loading && (
-                <div className="text-center text-gray-400 py-8">
+                <div className="text-center text-secondary py-8">
                   <p className="mb-2">No tokens found in your wallet</p>
                   <p className="text-sm">SOL and SPL tokens are automatically detected</p>
                 </div>

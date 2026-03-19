@@ -18,8 +18,8 @@ export default function TrendingTickers() {
           <FaFire className="text-orange-500 text-3xl animate-pulse" />
           <h2 className="text-2xl font-bold text-white">🔥 Trending Tickers</h2>
         </div>
-        <Card style={{ backgroundColor: '#1C1C22' }} className="rounded-lg shadow-lg" placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}} onResize={() => {}} onResizeCapture={() => {}}>
-          <CardBody className="p-8 text-center" placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}} onResize={() => {}} onResizeCapture={() => {}}>
+        <Card style={{ backgroundColor: '#1C1C22' }} className="rounded-lg shadow-lg">
+          <CardBody className="p-8 text-center">
             <p className="text-gray-400">Loading trending tickers...</p>
           </CardBody>
         </Card>
@@ -147,13 +147,9 @@ export default function TrendingTickers() {
                   `/ticker/pair/${ticker.chain_id}/${ticker.pair_address}`
                 );
               }}
-              placeholder=""
-              onPointerEnterCapture={() => {}}
-              onPointerLeaveCapture={() => {}}
-              onResize={() => {}}
-              onResizeCapture={() => {}}
+
             >
-              <CardBody className="p-4" placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}} onResize={() => {}} onResizeCapture={() => {}}>
+              <CardBody className="p-4">
                 {/* Header with Rank, Score, and Boost Status */}
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
@@ -197,11 +193,7 @@ export default function TrendingTickers() {
                           e.target.src = `https://ui-avatars.com/api/?name=${ticker?.base_token?.symbol || 'T'}&background=random&color=fff&size=128`;
                         }
                       }}
-                      placeholder=""
-                      onPointerEnterCapture={() => {}}
-                      onPointerLeaveCapture={() => {}}
-                      onResize={() => {}}
-                      onResizeCapture={() => {}}
+
                     />
                     {isBoosted && (
                       <div className="absolute -top-1 -right-1 w-4 h-4 bg-yellow-500 rounded-full flex items-center justify-center">
@@ -318,8 +310,8 @@ export default function TrendingTickers() {
 
       {/* Call to Action */}
       {tickers.length === 0 && (
-        <Card style={{ backgroundColor: '#1C1C22' }} className="rounded-lg shadow-lg mt-4" placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}} onResize={() => {}} onResizeCapture={() => {}}>
-          <CardBody className="p-8 text-center" placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}} onResize={() => {}} onResizeCapture={() => {}}>
+        <Card style={{ backgroundColor: '#1C1C22' }} className="rounded-lg shadow-lg mt-4">
+          <CardBody className="p-8 text-center">
             <FaRocket className="text-5xl text-gray-600 mx-auto mb-4" />
             <h3 className="text-xl font-bold text-white mb-2">
               No Trending Tickers Yet

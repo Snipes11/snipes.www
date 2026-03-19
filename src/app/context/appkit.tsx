@@ -6,6 +6,7 @@ import {
   mainnet,
   solana,
   bsc,
+  base,
 } from "@reown/appkit/networks";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
@@ -43,7 +44,7 @@ const metadata = {
 
 // 3. Create the AppKit instance
 // Mainnet networks only
-const networks = [mainnet, bsc, solana];
+const networks = [mainnet, bsc, solana, base];
 
 createAppKit({
   adapters: [new EthersAdapter(), solanaWeb3JsAdapter],
@@ -66,6 +67,7 @@ createAppKit({
     "--w3m-border-radius-master": "1px",
     // Mobile-specific styling
     "--w3m-font-size-master": "14px",
+    "--w3m-z-index": "99999",
   },
   // Mobile connection improvements
   enableWalletConnect: true,
@@ -74,6 +76,19 @@ createAppKit({
   enableCoinbase: true,
   // Set default network to avoid showing network selector
   defaultNetwork: mainnet,
+  // Mobile modal configuration
+  termsConditionsUrl: undefined,
+  privacyPolicyUrl: undefined,
+  // Ensure all wallets are shown
+  includeWalletIds: undefined, // Show all available wallets
+  excludeWalletIds: undefined, // Don't exclude any
+  featuredWalletIds: [
+    'c57ca95b47569778a828d19178114f4db188b89b763c899ba0be274e97267d96', // MetaMask
+    '4622a2b2d6af1c9844944291e5e7351a6aa24cd7b23099efac1b2fd875da31a0', // Trust Wallet
+    'fd20dc426fb37566d803205b19bbc1d4096b248ac04548e3cfb6b3a38bd033aa', // Coinbase
+    '1ae92b26df02f0abca6304df07debccd18262fdf5fe82daa81593582dac9a369', // Rainbow
+    '38f5d18bd8522c244bdd70cb4a68e0e718865155811c043f052fb9f1c51de662', // Phantom
+  ],
 });
 
 export function AppKit({ children }: { children: React.ReactNode }) {

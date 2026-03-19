@@ -192,6 +192,8 @@ export default function HotTickersBanner() {
                     ? "https://cdn.worldvectorlogo.com/logos/ethereum-eth.svg"
                     : ticker.chain_id === "bsc"
                     ? "https://cryptologos.cc/logos/bnb-bnb-logo.svg?v=040"
+                    : ticker.chain_id === "base"
+                    ? "https://icons.llamao.fi/icons/chains/rsz_base.jpg"
                     : "https://cdn.worldvectorlogo.com/logos/solana.svg"
                 }
                 alt={ticker.chain_id}

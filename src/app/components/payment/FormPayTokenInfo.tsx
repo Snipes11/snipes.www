@@ -280,7 +280,7 @@ export default function FormPayTokenInfo({
                 <option value="solana">Solana</option>
                 <option value="ethereum">Ethereum</option>
                 <option value="bsc">BSC</option>
-                <option value="polygon">Polygon</option>
+                <option value="base">Base</option>
               </select>
             </div>
 

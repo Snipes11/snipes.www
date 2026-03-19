@@ -102,4 +102,12 @@ export interface Ticker {
   riskAssessment?: RiskAssessment; // Block/warning decision
   isVerified?: boolean; // Community/manual verification
   reportCount?: number; // Number of user reports
+  // Legacy / alternate field names used in watchlist and new-token feeds
+  createdAt?: string;
+  ticker?: string;
+  name?: string;
+  trading_data?: {
+    price_usd?: string | number;
+    [key: string]: any;
+  };
 }

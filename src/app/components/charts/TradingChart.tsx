@@ -1,17 +1,14 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import '@/app/styles/charts.css';
-import { 
-  createChart, 
-  IChartApi, 
+import {
+  createChart,
+  IChartApi,
   ISeriesApi,
-  CandlestickData,
-  HistogramData,
   Time,
-  CandlestickSeriesPartialOptions,
-  HistogramSeriesPartialOptions
 } from 'lightweight-charts';
+import { useCandles } from '@/hooks/useCandles';
 
 interface TradingChartProps {
   tokenAddress: string;
@@ -32,13 +29,18 @@ export const TradingChart: React.FC<TradingChartProps> = ({
   const chartRef = useRef<IChartApi | null>(null);
   const candlestickSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
+  // Live candle data via Socket.IO with REST fallback
+  const { candles, isLoading: loading, isConnected, refetch } = useCandles({
+    chain: chainId,
+    address: tokenAddress,
+    interval,
+  });
+
+  // ── Chart creation (once per tokenAddress/height change) ─────────────────
   useEffect(() => {
     if (!chartContainerRef.current) return;
 
-    // Create chart
     const chart = createChart(chartContainerRef.current, {
       width: chartContainerRef.current.clientWidth,
       height,
@@ -50,12 +52,8 @@ export const TradingChart: React.FC<TradingChartProps> = ({
         vertLines: { color: '#2a2e39' },
         horzLines: { color: '#2a2e39' },
       },
-      crosshair: {
-        mode: 1,
-      },
-      rightPriceScale: {
-        borderColor: '#2a2e39',
-      },
+      crosshair: { mode: 1 },
+      rightPriceScale: { borderColor: '#2a2e39' },
       timeScale: {
         borderColor: '#2a2e39',
         timeVisible: true,
@@ -65,8 +63,7 @@ export const TradingChart: React.FC<TradingChartProps> = ({
 
     chartRef.current = chart;
 
-    // Add candlestick series
-    const candlestickSeries = chart.addCandlestickSeries({
+    candlestickSeriesRef.current = chart.addCandlestickSeries({
       upColor: '#00ff88',
       downColor: '#ff4444',
       borderDownColor: '#ff4444',
@@ -75,138 +72,94 @@ export const TradingChart: React.FC<TradingChartProps> = ({
       wickUpColor: '#00ff88',
     });
 
-    candlestickSeriesRef.current = candlestickSeries;
-
-    // Add volume series
-    const volumeSeries = chart.addHistogramSeries({
+    volumeSeriesRef.current = chart.addHistogramSeries({
       color: '#26a69a',
-      priceFormat: {
-        type: 'volume',
-      },
+      priceFormat: { type: 'volume' },
       priceScaleId: '',
     });
 
-    volumeSeriesRef.current = volumeSeries;
-
-    // Handle resize
     const handleResize = () => {
       if (chartContainerRef.current) {
-        chart.applyOptions({
-          width: chartContainerRef.current.clientWidth,
-        });
+        chart.applyOptions({ width: chartContainerRef.current.clientWidth });
       }
     };
-
     window.addEventListener('resize', handleResize);
-
-    // Fetch and load data
-    loadChartData();
 
     return () => {
       window.removeEventListener('resize', handleResize);
       chart.remove();
+      chartRef.current = null;
+      candlestickSeriesRef.current = null;
+      volumeSeriesRef.current = null;
     };
-  }, [tokenAddress, interval, height]);
+  }, [tokenAddress, height]);
 
-  const loadChartData = async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  // ── Push candle data into chart whenever it changes ──────────────────────
+  useEffect(() => {
+    if (!candles.length) return;
+    if (!candlestickSeriesRef.current || !volumeSeriesRef.current) return;
 
-      let data: any = null;
+    const candleData = candles.map(c => ({
+      time: c.time as Time,
+      open: c.open,
+      high: c.high,
+      low: c.low,
+      close: c.close,
+    }));
 
-      // Fetch chart data — CoinGecko first, Guardis fallback (handled server-side)
-      try {
-        const response = await fetch(
-          `/api/charts/${tokenAddress}?interval=${interval}&limit=200&chain=${chainId}`
-        );
-        if (response.ok) {
-          const json = await response.json();
-          if (json.success && json.candles && json.candles.length > 0) {
-            data = json;
-          }
-        }
-      } catch (primaryErr) {
-        console.warn('Chart API unavailable:', primaryErr);
-      }
+    const volumeData = candles.map(c => ({
+      time: c.time as Time,
+      value: c.volume,
+      color: c.close >= c.open ? '#00ff8844' : '#ff444444',
+    }));
 
-      if (!data || !data.candles || data.candles.length === 0) {
-        const errorMessage = data?.message || 'No chart data available for this token yet';
-        setError(errorMessage);
-        setLoading(false);
-        console.warn('📊 No chart data received:', { tokenAddress, interval });
-        return;
-      }
+    candlestickSeriesRef.current.setData(candleData);
+    volumeSeriesRef.current.setData(volumeData);
+    chartRef.current?.timeScale().fitContent();
+  }, [candles]);
 
-      // Set candlestick data
-      const candleData = data.candles.map((candle: any) => ({
-        time: candle.time as Time,
-        open: candle.open,
-        high: candle.high,
-        low: candle.low,
-        close: candle.close,
-      }));
-
-      // Set volume data
-      const volumeData = data.candles.map((candle: any) => ({
-        time: candle.time as Time,
-        value: candle.volume,
-        color: candle.close >= candle.open ? '#00ff8844' : '#ff444444',
-      }));
-
-      if (candlestickSeriesRef.current && volumeSeriesRef.current) {
-        candlestickSeriesRef.current.setData(candleData);
-        volumeSeriesRef.current.setData(volumeData);
-
-        // Fit chart to data
-        if (chartRef.current) {
-          chartRef.current.timeScale().fitContent();
-        }
-      }
-
-      setLoading(false);
-    } catch (err) {
-      console.error('Error loading chart data:', err);
-      setError(err instanceof Error ? err.message : 'Failed to load chart');
-      setLoading(false);
-    }
-  };
+  const noData = !loading && candles.length === 0;
 
   return (
     <div className={`trading-chart ${className}`}>
-      <div 
-        ref={chartContainerRef} 
+      {/* Live indicator */}
+      {isConnected && !loading && (
+        <div className="flex items-center gap-1.5 px-2 py-1 text-xs text-green-400 absolute top-2 right-2 z-10">
+          <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+          Live
+        </div>
+      )}
+
+      <div
+        ref={chartContainerRef}
         className="chart-container"
         style={{ position: 'relative' }}
       />
+
       {loading && (
         <div className="chart-loading">
-          <div className="spinner"></div>
+          <div className="spinner" />
           <span>Loading chart...</span>
         </div>
       )}
-      {error && (
+
+      {noData && (
         <div className="chart-error flex flex-col items-center justify-center h-full text-center p-8">
           <div className="mb-4 text-4xl">📊</div>
           <div className="text-red-400 text-lg font-semibold mb-2">Chart Temporarily Unavailable</div>
-          <div className="text-gray-400 mb-4 max-w-md">{error}</div>
-          
-          {/* Action buttons */}
+          <div className="text-gray-400 mb-4 max-w-md">
+            No chart data available for this token yet.
+          </div>
+
           <div className="flex gap-3">
             <button
-              onClick={loadChartData}
+              onClick={() => refetch()}
               className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm transition-colors"
             >
               🔄 Retry Chart
             </button>
-            <button
-              onClick={() => window.open(`https://app.guardis.finance/solana/${tokenAddress}`, '_blank')}
-              className="px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded-lg text-white text-sm transition-colors"
-            >
-              📈 View on Guardis
-            </button>
           </div>
-          
+
           <div className="mt-4 text-xs text-gray-500 max-w-sm">
             💡 New tokens may take several minutes to appear on DEX platforms after creation
           </div>

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import Header from "../components/Header";
 import Ads from "../components/Ads";
 import Footer from "../components/Footer";
@@ -31,7 +31,7 @@ export default function MyWatchList() {
   };
 
   return (
-    <div className="bg-background text-white min-h-screen">
+    <div className="bg-primary text-white min-h-screen">
       {/* Header */}
       <Header />
 
@@ -39,145 +39,134 @@ export default function MyWatchList() {
       <Ads placement="top" />
 
       {/* Main content */}
-      <main className="flex flex-col items-center px-4 py-6">
-        {/* Title & Btn */}
-        <Card className="h-full w-full bg-gray-900 rounded-lg shadow-lg pb-4 mb-4">
-          <Typography variant="h6" className="text-white font-semibold">
-            My Watchlist
-          </Typography>
+      <main className="flex flex-col items-center px-2 sm:px-4 py-4 sm:py-6 max-w-6xl mx-auto w-full">
+        {/* Title & Content Card */}
+        <Card className="h-full w-full bg-secondary/30 border border-theme/20 rounded-xl p-3 sm:p-4 mb-4">
+          <div className="mb-4 flex items-center justify-between">
+            <Typography variant="h6" className="text-white font-semibold text-lg sm:text-xl">
+              My Watchlist
+            </Typography>
+            {isConnected && favTickers.length > 0 && (
+              <span className="text-gray-400 text-sm">{favTickers.length} token{favTickers.length !== 1 ? 's' : ''}</span>
+            )}
+          </div>
 
           {isConnected ? (
-            <div className="flex flex-col mt-4">
-              {favTickers.map((ticker: Ticker, index: number) => {
-                const isFavoriteTicker = isFavorite(ticker);
-                return (
-                  <div
-                    key={ticker.id}
-                    className="flex items-center justify-between w-full mb-3 p-3 hover:bg-gray-800 rounded-lg transition-colors cursor-pointer relative"
-                    style={{ 
-                      userSelect: 'none',
-                      pointerEvents: 'auto',
-                      zIndex: 1
-                    }}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      
-                      console.log('Ticker clicked:', ticker);
-                      console.log('Available fields:', Object.keys(ticker));
-                      console.log('Ticker ID type:', typeof ticker.id, ticker.id);
-                      
-                      // Handle routing for both regular tickers and newly listed tokens
-                      if (ticker.pair_address && ticker.chain_id) {
-                        // Regular ticker with pair data
-                        console.log('Routing to pair page:', ticker.chain_id, ticker.pair_address);
-                        router.push(
-                          `/ticker/pair/${ticker.chain_id}/${ticker.pair_address}`
-                        );
-                      } else if (ticker.id || ticker.id === 0) {
-                        // Newly listed token - route to listing page using just the ID
-                        console.log('Routing to listing page:', ticker.id);
-                        router.push(`/ticker/listing/${ticker.id}`);
-                      } else {
-                        console.warn('Unable to route - missing required ticker data:', ticker);
-                        // Fallback: try using any available identifier
-                        const fallbackId = ticker.id || (ticker as any).ticker_id || (ticker as any).listing_id;
-                        if (fallbackId || fallbackId === 0) {
-                          console.log('Using fallback ID:', fallbackId);
-                          router.push(`/ticker/listing/${fallbackId}`);
+            favTickers.length > 0 ? (
+              <div className="flex flex-col gap-2 sm:gap-3">
+                {favTickers.map((ticker: Ticker, index: number) => {
+                  const isFavoriteTicker = isFavorite(ticker);
+                  return (
+                    <div
+                      key={ticker.id}
+                      className="flex flex-col sm:flex-row sm:items-center sm:justify-between w-full p-3 sm:p-4 bg-gray-800/50 hover:bg-gray-800 rounded-lg transition-colors cursor-pointer relative gap-2 sm:gap-0"
+                      style={{ 
+                        userSelect: 'none',
+                        pointerEvents: 'auto',
+                        zIndex: 1
+                      }}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        // Handle routing for both regular tickers and newly listed tokens
+                        if (ticker.pair_address && ticker.chain_id) {
+                          router.push(
+                            `/ticker/pair/${ticker.chain_id}/${ticker.pair_address}`
+                          );
+                        } else if (ticker.id || ticker.id === 0) {
+                          router.push(`/ticker/listing/${ticker.id}`);
                         } else {
-                          console.error('No valid ID found for routing:', ticker);
-                        }
-                      }
-                    }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Avatar
-                        src={getTickerImage(ticker)}
-                        alt={ticker?.base_token?.symbol || ticker?.symbol || ticker?.ticker || ticker?.dex_id}
-                        size="sm"
-                        className="w-10 h-10 flex-shrink-0 object-cover"
-                        onError={(e: any) => {
-                          const target = e.target;
-                          const currentSrc = target.src;
-                          
-                          // Cascading fallback strategy
-                          const tokenAddress = ticker?.token_address || ticker?.base_token?.address || ticker?.contract_address;
-                          const chain = ticker?.chain_id?.toLowerCase() || ticker?.network?.toLowerCase() || 'solana';
-                          const symbol = ticker?.base_token?.symbol || ticker?.symbol || ticker?.ticker || 'T';
-                          
-                          if (tokenAddress && !currentSrc.includes('ui-avatars')) {
-                            // Final fallback: generated avatar
-                            target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(symbol)}&background=random&color=fff&size=128`;
+                          const fallbackId = ticker.id || (ticker as any).ticker_id || (ticker as any).listing_id;
+                          if (fallbackId || fallbackId === 0) {
+                            router.push(`/ticker/listing/${fallbackId}`);
                           }
-                        }}
-                        placeholder=""
-                        onPointerEnterCapture={() => {}}
-                        onPointerLeaveCapture={() => {}}
-                        onResize={() => {}}
-                        onResizeCapture={() => {}}
-                      />
-                      <div className="flex flex-col">
-                        <div className="flex items-center gap-2">
-                          <span className="text-white font-semibold">
-                            {ticker?.base_token?.symbol || ticker?.symbol || ticker?.ticker || "UNKNOWN"}
-                          </span>
-                          <span className="text-gray-400 text-sm">
-                            /{ticker?.quote_token?.symbol || "USD"}
-                          </span>
-                          {/* Add indicator for newly listed tokens (within 7 days) */}
-                          {isNewlyListed(ticker) && (
-                            <span className="bg-blue-600 text-white text-xs px-2 py-1 rounded-full">
-                              NEW
+                        }
+                      }}
+                    >
+                      {/* Mobile Layout */}
+                      <div className="flex items-start sm:items-center justify-between w-full gap-3">\n                        {/* Token Info */}
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                          <Avatar
+                            src={getTickerImage(ticker)}
+                            alt={ticker?.base_token?.symbol || ticker?.symbol || ticker?.ticker || ticker?.dex_id}
+                            size="sm"
+                            className="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 object-cover"
+                            onError={(e: any) => {
+                              const target = e.target;
+                              const symbol = ticker?.base_token?.symbol || ticker?.symbol || ticker?.ticker || 'T';
+                              target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(symbol)}&background=random&color=fff&size=128`;
+                            }}
+                          />
+                          <div className="flex flex-col flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-white font-bold text-base sm:text-lg">
+                                {ticker?.base_token?.symbol || ticker?.symbol || ticker?.ticker || "UNKNOWN"}
+                              </span>
+                              <span className="text-gray-400 text-xs sm:text-sm">
+                                /{ticker?.quote_token?.symbol || "USD"}
+                              </span>
+                              {isNewlyListed(ticker) && (
+                                <span className="bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full">
+                                  NEW
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-gray-400 text-xs sm:text-sm truncate">
+                              {ticker?.base_token?.name || ticker?.name || ticker?.base_token?.symbol || ticker?.symbol || "Unknown Token"}
                             </span>
+                          </div>
+                        </div>
+
+                        {/* Price & Actions */}
+                        <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+                          <div className="text-right">
+                            {(ticker.price_usd !== undefined && ticker.price_usd !== null) ? (
+                              <span className="text-green-400 text-sm sm:text-base font-mono font-semibold block">
+                                ${Number(ticker.price_usd).toFixed(4)}
+                              </span>
+                            ) : ticker?.trading_data?.price_usd ? (
+                              <span className="text-green-400 text-sm sm:text-base font-mono font-semibold block">
+                                ${Number(ticker.trading_data.price_usd).toFixed(4)}
+                              </span>
+                            ) : (
+                              <span className="text-gray-500 text-xs sm:text-sm">
+                                N/A
+                              </span>
+                            )}
+                          </div>
+                          {isFavoriteTicker && (
+                            <IconButton
+                              className="rounded-full w-8 h-8 sm:w-10 sm:h-10"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleFav(ticker);
+                              }}
+                              color="red"
+                              size="sm"
+                              ripple={false}
+                            >
+                              <FaRegTrashAlt className="w-3 h-3 sm:w-4 sm:h-4" />
+                            </IconButton>
                           )}
                         </div>
-                        <span className="text-gray-400 text-sm">
-                          {ticker?.base_token?.name || ticker?.name || ticker?.base_token?.symbol || ticker?.symbol || "Unknown Token"}
-                        </span>
-                        {/* Display price with fallback for newly listed tokens */}
-                        {(ticker.price_usd !== undefined && ticker.price_usd !== null) ? (
-                          <span className="text-green-400 text-sm font-mono">
-                            ${Number(ticker.price_usd).toFixed(4)}
-                          </span>
-                        ) : ticker?.trading_data?.price_usd ? (
-                          <span className="text-green-400 text-sm font-mono">
-                            ${Number(ticker.trading_data.price_usd).toFixed(4)}
-                          </span>
-                        ) : (
-                          <span className="text-gray-500 text-sm">
-                            Price not available
-                          </span>
-                        )}
                       </div>
                     </div>
-                    <div className="flex items-center space-x-1">
-                      {isFavoriteTicker ? (
-                        <IconButton
-                          className="rounded-full ml-3"
-                          onClick={(e) => {
-                            e.stopPropagation(); // Prevent row click when clicking remove button
-                            toggleFav(ticker);
-                          }}
-                          color="red"
-                          ripple={false}
-                          placeholder=""
-                          onPointerEnterCapture={() => {}}
-                          onPointerLeaveCapture={() => {}}
-                        >
-                          <FaRegTrashAlt />
-                        </IconButton>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <p className="text-secondary mb-4">Your watchlist is empty</p>
+                <p className="text-muted text-sm">Add tokens to track your favorites</p>
+              </div>
+            )
           ) : (
-            <SignIn />
+            <div className="py-8">
+              <SignIn />
+            </div>
           )}
         </Card>
-        {/* Tickers Sections */}
       </main>
 
       {/* Ads Bottom */}

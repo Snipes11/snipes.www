@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Button } from "@material-tailwind/react";
 import { useDisconnect } from "@reown/appkit/react";
@@ -39,13 +39,9 @@ export default function SidebarButton({
       className={`bg-gray-800 border border-gray-700 text-white w-full flex items-center gap-2 px-4 py-3 rounded-lg ${
         color === "red" ? "text-red-500" : ""
       }`}
-      placeholder={undefined}
-      onPointerEnterCapture={undefined}
-      onPointerLeaveCapture={undefined}
-      onResize={undefined}
-      onResizeCapture={undefined}
     >
-      {icon} {text}
+      {icon}
+      <span>{text}</span>
     </Button>
   );
 }

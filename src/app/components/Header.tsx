@@ -1,15 +1,14 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { Button } from "@material-tailwind/react";
 import Searchbar from "./Searchbar";
 import TradingViewTicker from "./ui/WidgetTopBar";
 import { useRouter } from "next/navigation";
 import { SidebarWithBurgerMenu } from "./SidebarMenu";
-import { useAppKitAccount, useAppKit } from "@reown/appkit/react";
+import { useAppKitAccount, useAppKit, useDisconnect } from "@reown/appkit/react";
 import Link from "next/link";
-import { FaHotjar } from "react-icons/fa";
-import { useEffect, useState } from "react";
+import { FaWallet, FaSignOutAlt, FaUser, FaChevronDown } from "react-icons/fa";
+import { useEffect, useState, useRef } from "react";
 import LoginSecurityModal from "./LoginSecurityModal";
 import SignInModal from "./SignInModal";
 
@@ -17,12 +16,25 @@ export default function Header() {
   const router = useRouter();
   const { isConnected, address } = useAppKitAccount();
   const { open } = useAppKit();
+  const { disconnect } = useDisconnect();
   const [mounted, setMounted] = useState(false);
   const [securityModalOpen, setSecurityModalOpen] = useState(false);
   const [signInModalOpen, setSignInModalOpen] = useState(false);
+  const [walletDropdownOpen, setWalletDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setWalletDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   return (
@@ -45,9 +57,6 @@ export default function Header() {
             
             {/* Navigation Items */}
             <nav className="hidden lg:flex items-center space-x-4">
-              <Link href="/portfolio" className="text-white hover:text-tickerGreen transition-colors whitespace-nowrap">
-                Portfolio
-              </Link>
               <Link href="/pay/trending" className="text-white hover:text-tickerGreen transition-colors whitespace-nowrap">
                 Boost Tickers
               </Link>
@@ -68,30 +77,65 @@ export default function Header() {
           {/* Right Section: Wallet + Hamburger */}
           <div className="flex items-center gap-3 ml-auto">
             {/* Wallet Connection */}
-            <div className="touch-manipulation order-1">
+            <div className="touch-manipulation order-1 relative" ref={dropdownRef}>
               {mounted && isConnected ? (
-                <button
-                  onClick={() => open({ view: 'Account' })}
-                  className="flex items-center space-x-2 bg-transparent hover:bg-gray-800/50 border border-gray-600/50 rounded-xl px-4 py-2.5 text-white transition-colors"
-                >
-                  <span className="text-sm font-medium whitespace-nowrap">
-                    {address?.slice(0, 4)}...{address?.slice(-4)}
-                  </span>
-                  <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                  </svg>
-                </button>
+                <>
+                  <button
+                    onClick={() => setWalletDropdownOpen((v) => !v)}
+                    className="flex items-center gap-2 border border-[#5EC222]/40 bg-[#1C1C22] hover:bg-[#252530] rounded-xl px-3 py-2 text-white transition-all duration-150"
+                  >
+                    <div className="w-6 h-6 rounded-full bg-[#5EC222]/20 flex items-center justify-center flex-shrink-0">
+                      <FaWallet className="w-3 h-3 text-[#5EC222]" />
+                    </div>
+                    <span className="text-sm font-mono font-medium text-gray-200 whitespace-nowrap">
+                      {address?.slice(0, 4)}...{address?.slice(-4)}
+                    </span>
+                    <FaChevronDown
+                      className={`w-3 h-3 text-gray-400 transition-transform duration-150 ${
+                        walletDropdownOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {/* Dropdown */}
+                  {walletDropdownOpen && (
+                    <div className="absolute right-0 mt-2 w-52 rounded-xl border border-[#2a2a35] bg-[#16161C] shadow-xl z-50">
+                      {/* Address display */}
+                      <div className="px-4 py-3 border-b border-[#2a2a35]">
+                        <p className="text-gray-500 text-xs mb-1">Connected wallet</p>
+                        <p className="text-white text-xs font-mono">
+                          {address?.slice(0, 8)}...{address?.slice(-6)}
+                        </p>
+                      </div>
+                      {/* Account */}
+                      <button
+                        onClick={() => { setWalletDropdownOpen(false); open({ view: 'Account' }); }}
+                        className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-300 hover:bg-[#1C1C22] hover:text-white transition-colors rounded-t-none"
+                      >
+                        <FaUser className="w-3.5 h-3.5 text-[#5EC222]" />
+                        Account
+                      </button>
+                      {/* Disconnect */}
+                      <button
+                        onClick={() => { setWalletDropdownOpen(false); disconnect(); }}
+                        className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-400 hover:bg-[#1C1C22] hover:text-red-300 transition-colors rounded-b-xl"
+                      >
+                        <FaSignOutAlt className="w-3.5 h-3.5" />
+                        Disconnect
+                      </button>
+                    </div>
+                  )}
+                </>
               ) : (
                 <button
                   onClick={() => setSignInModalOpen(true)}
-                  className="border-0 rounded-xl px-4 py-2.5 text-white transition-colors"
-                  style={{ 
-                    backgroundColor: 'rgb(0, 56, 223)',
-                  }}
-                  onMouseEnter={(e) => (e.target as HTMLElement).style.backgroundColor = 'rgb(0, 46, 203)'}
-                  onMouseLeave={(e) => (e.target as HTMLElement).style.backgroundColor = 'rgb(0, 56, 223)'}
+                  className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-white text-sm font-medium transition-all duration-150 whitespace-nowrap"
+                  style={{ backgroundColor: '#5EC222' }}
+                  onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = '#46961B')}
+                  onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = '#5EC222')}
                 >
-                  <span className="text-sm font-medium whitespace-nowrap">Sign In</span>
+                  <FaWallet className="w-3.5 h-3.5" />
+                  Connect Wallet
                 </button>
               )}
             </div>

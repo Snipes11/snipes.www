@@ -36,7 +36,7 @@ export default function MultiNetworkTokenDisplay({
     const filters: any = {};
     if (minMarketCap) filters.minMarketCap = parseFloat(minMarketCap);
     if (minVolume) filters.minVolume24h = parseFloat(minVolume);
-    const networks = selectedNetwork === "all" ? ["ethereum", "bsc", "solana"] : [selectedNetwork];
+    const networks = selectedNetwork === "all" ? ["ethereum", "bsc", "solana", "base"] : [selectedNetwork];
     const response = await fetchMultiNetworkTokens({ networks, filters });
     if (response.success) {
       setTokens(response.data || []);
@@ -55,13 +55,14 @@ export default function MultiNetworkTokenDisplay({
   };
 
   const getNetworkIcon = (network: string) =>
-    ({ ethereum: "", bsc: "", solana: "" }[network] || "");
+    ({ ethereum: "", bsc: "", solana: "", base: "" }[network] || "");
 
   const getNetworkBadgeColor = (network: string) =>
     ({
       ethereum: "bg-blue-600/20 text-blue-400",
       bsc: "bg-yellow-600/20 text-yellow-400",
       solana: "bg-purple-600/20 text-purple-400",
+      base: "bg-blue-500/20 text-blue-300",
     }[network] || "bg-gray-600/20 text-gray-400");
 
   const formatPrice = (price: number) => {

@@ -1,11 +1,11 @@
 /**
  * Utility function to get ticker image from various possible sources
- * Priority: CoinGecko (via info.imageUrl, set during CoinGecko enrichment) → Guardis API fields → generated avatar
+ * Priority: CoinGecko (via info.imageUrl, set during CoinGecko enrichment) → backend token fields → generated avatar
  */
 export const getTickerImage = (ticker: any): string => {
   // Try all possible image field locations in order of priority:
-  // 1. info.imageUrl — populated by CoinGecko enrichment or Guardis API
-  // 2. Additional Guardis/backend token image fields as fallback
+  // 1. info.imageUrl — populated by CoinGecko enrichment
+  // 2. Additional backend token image fields as fallback
   const possibleImages = [
     ticker?.info?.imageUrl,
     ticker?.info?.image_url,

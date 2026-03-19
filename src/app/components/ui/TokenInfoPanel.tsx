@@ -1,20 +1,12 @@
 "use client";
 import React, { useState } from "react";
-import {
-  Typography,
-  Button,
-  Avatar,
-  Dialog,
-  DialogHeader,
-  DialogBody,
-  IconButton,
-} from "@material-tailwind/react";
-import { FaGlobe, FaHeart, FaRegHeart, FaBell, FaRocket } from "react-icons/fa";
+import { Avatar } from "@material-tailwind/react";
+import { FaGlobe, FaHeart, FaRegHeart, FaRocket, FaShieldAlt } from "react-icons/fa";
 import { FaSquareXTwitter, FaTelegram } from "react-icons/fa6";
 import { IoCopy } from "react-icons/io5";
+import { BiLinkExternal } from "react-icons/bi";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import OkxDexWidget from "@/app/components/swap/OkxDexWidget";
 import { useAppKitAccount, useAppKit } from "@reown/appkit/react";
 import { GetAlert } from "./GetAlert";
 import { useFavTickers } from "@/app/utils/useFavTickers";
@@ -39,80 +31,43 @@ export default function TokenInfoPanel({
   pairDetails,
 }: TokenInfoPanelProps) {
   const [copyMessage, setCopyMessage] = useState<string | null>(null);
-  const [openModal, setOpenModal] = useState<boolean>(false);
+  const [tradeTab, setTradeTab] = useState<"buy" | "sell">("buy");
+  const [tradeAmount, setTradeAmount] = useState("");
   const { isConnected } = useAppKitAccount();
   const { open } = useAppKit();
   const { toggleFav, isFavorite } = useFavTickers();
   const router = useRouter();
 
-  const handleOpen = () => setOpenModal((cur) => !cur);
-  
-  // Create a properly formatted Ticker object for favorites
   const createTickerForFavorites = () => {
     if (!pairDetails) return null;
-    
-    // For newly listed tokens, the pairAddress might actually be the contract address
-    // We need to distinguish between these for proper routing
     const isNewlyListedToken = !pairDetails.pair_address && pairDetails.base_token?.address;
     const actualTokenAddress = pairDetails.base_token?.address || pairAddress;
     const actualPairAddress = pairDetails.pair_address || (isNewlyListedToken ? "" : pairAddress);
-    
-    console.log('Creating ticker for favorites:', {
-      id: id,
-      pairDetailsId: pairDetails.id,
-      isNewlyListedToken,
-      actualTokenAddress,
-      actualPairAddress,
-      pairAddress,
-      pairDetails
-    });
-    
-    // Ensure ID is a number as required by the Ticker interface
-    const numericId = pairDetails.id ? (typeof pairDetails.id === 'string' ? parseInt(pairDetails.id) : pairDetails.id) : parseInt(id);
-    
+    const numericId = pairDetails.id
+      ? typeof pairDetails.id === "string" ? parseInt(pairDetails.id) : pairDetails.id
+      : parseInt(id);
     return {
       id: numericId,
       chain_id: chainId,
       dex_id: pairDetails.dex_id || "unknown",
       token_address: actualTokenAddress,
-      contract_address: actualTokenAddress,
       symbol: base_token?.symbol || pairDetails.symbol || "UNKNOWN",
       pair_address: actualPairAddress,
-      // Add flag to indicate this is a newly listed token
-      category: pairDetails.category || (isNewlyListedToken ? "newly_listed" : undefined),
-      network: chainId,
-      ticker: base_token?.symbol || pairDetails.symbol || "UNKNOWN",
-      name: base_token?.name || "Unknown Token",
-      base_token: {
-        name: base_token?.name || "Unknown Token",
-        symbol: base_token?.symbol || "UNKNOWN",
-        address: actualTokenAddress,
-      },
-      quote_token: {
-        name: quote_token?.name || "USD",
-        symbol: quote_token?.symbol || "USD",
-        address: quote_token?.address || "",
-      },
+      base_token: { name: base_token?.name || "Unknown Token", symbol: base_token?.symbol || "UNKNOWN", address: actualTokenAddress },
+      quote_token: { name: quote_token?.name || "USD", symbol: quote_token?.symbol || "USD", address: quote_token?.address || "" },
       price_native: pairDetails.price_native || "0",
-      price_usd: pairDetails.price_usd || pairDetails.trading_data?.price_usd || "0",
-      info: {
-        imageUrl: info?.imageUrl,
-        socials: info?.socials || [],
-        websites: info?.websites || [],
-      },
-      // Add other required fields with defaults
-      txns: pairDetails.txns || { h1: { buys: 0, sells: 0 }, h6: { buys: 0, sells: 0 }, m5: { buys: 0, sells: 0 }, h24: { buys: 0, sells: 0 } },
-      volume: pairDetails.volume || { h1: 0, h6: 0, m5: 0, h24: 0 },
-      price_change: pairDetails.price_change || { h1: 0, h6: 0, m5: 0, h24: 0 },
-      liquidity: pairDetails.liquidity || { usd: 0, base: 0, quote: 0 },
+      price_usd: pairDetails.price_usd || "0",
+      info: { imageUrl: info?.imageUrl, socials: info?.socials || [], websites: info?.websites || [] },
+      txns: pairDetails.txns || { h1:{buys:0,sells:0}, h6:{buys:0,sells:0}, m5:{buys:0,sells:0}, h24:{buys:0,sells:0} },
+      volume: pairDetails.volume || { h1:0, h6:0, m5:0, h24:0 },
+      price_change: pairDetails.price_change || { h1:0, h6:0, m5:0, h24:0 },
+      liquidity: pairDetails.liquidity || { usd:0, base:0, quote:0 },
       fdv: pairDetails.fdv || "0",
       market_cap: pairDetails.market_cap || "0",
       pair_created_at: pairDetails.pair_created_at || new Date().toISOString(),
       boost_end_timestamp: pairDetails.boost_end_timestamp || null,
       updated_at: pairDetails.updated_at || new Date().toISOString(),
       created_at: pairDetails.created_at || new Date().toISOString(),
-      // Add fields specific to newly listed tokens
-      trading_data: pairDetails.trading_data,
     };
   };
 
@@ -120,351 +75,319 @@ export default function TokenInfoPanel({
   const isFavoriteTicker = tickerForFavorites ? isFavorite(tickerForFavorites) : false;
 
   const networkIcon =
-    chainId === "ethereum"
-      ? "https://cdn.worldvectorlogo.com/logos/ethereum-eth.svg"
-      : chainId === "bsc"
-      ? "https://cryptologos.cc/logos/bnb-bnb-logo.svg?v=040"
-      : "https://cdn.worldvectorlogo.com/logos/solana.svg";
+    chainId === "ethereum" ? "https://cdn.worldvectorlogo.com/logos/ethereum-eth.svg"
+    : chainId === "bsc" ? "https://cryptologos.cc/logos/bnb-bnb-logo.svg?v=040"
+    : "https://cdn.worldvectorlogo.com/logos/solana.svg";
+
+  const dexName =
+    chainId === "solana"
+      ? (pairDetails?.dex_id === "pumpswap" ? "PumpSwap" : pairDetails?.dex_id === "raydium" ? "Raydium" : "Pump.fun")
+      : chainId === "bsc" ? "PancakeSwap" : "Uniswap";
+
+  const dexUrl =
+    chainId === "solana" ? `https://raydium.io/swap/?outputCurrency=${base_token?.address}`
+    : chainId === "bsc" ? `https://pancakeswap.finance/swap?outputCurrency=${base_token?.address}`
+    : `https://app.uniswap.org/swap?outputCurrency=${base_token?.address}`;
 
   const formatAddress = (address: string) => {
-    if (!address || address.length < 6) return address;
+    if (!address || address.length < 10) return address;
     return `${address.slice(0, 6)}...${address.slice(-4)}`;
   };
 
-  const formatNumber = (raw: number | string | null | undefined) => {
+  const formatNum = (raw: number | string | null | undefined) => {
     const num = Number(raw);
-    if (!raw || isNaN(num)) return "$0.00";
-    if (num >= 1000000) return `$${(num / 1000000).toFixed(2)}M`;
-    if (num >= 1000) return `$${(num / 1000).toFixed(1)}K`;
+    if (!raw || isNaN(num)) return "N/A";
+    if (num >= 1e9) return `$${(num / 1e9).toFixed(2)}B`;
+    if (num >= 1e6) return `$${(num / 1e6).toFixed(2)}M`;
+    if (num >= 1e3) return `$${(num / 1e3).toFixed(1)}K`;
     return `$${num.toFixed(2)}`;
   };
 
-  const formatPercentage = (raw: number | string | null | undefined) => {
-    const value = Number(raw);
-    if (!raw || isNaN(value)) return "0.00%";
-    const formatted = value > 0 ? `+${value.toFixed(2)}%` : `${value.toFixed(2)}%`;
-    return formatted;
+  const formatPct = (raw: number | string | null | undefined, short = false) => {
+    const v = Number(raw);
+    if (raw === undefined || raw === null || isNaN(v)) return "N/A";
+    const abs = Math.abs(v);
+    let str: string;
+    if (abs >= 1_000_000) str = `${(v / 1_000_000).toFixed(1)}M`;
+    else if (abs >= 10_000) str = `${(v / 1_000).toFixed(1)}K`;
+    else if (abs >= 1_000) str = `${(v / 1_000).toFixed(2)}K`;
+    else str = `${v.toFixed(2)}`;
+    return v > 0 ? `+${str}%` : `${str}%`;
   };
 
-  // Helper functions to get data from either pairDetails or listing data
+  const pctColor = (v: any) => Number(v) >= 0 ? "text-green-400" : "text-red-400";
+
   const getPrice = () => {
-    if (pairDetails?.price_usd) {
-      return `$${Number(pairDetails.price_usd).toFixed(6)}`;
-    }
-    // Try to get from listing trading_data if available
-    if (pairDetails?.trading_data?.price_usd) {
-      return `$${Number(pairDetails.trading_data.price_usd).toFixed(6)}`;
-    }
-    return "N/A";
+    const p = pairDetails?.price_usd || pairDetails?.trading_data?.price_usd;
+    if (!p) return "N/A";
+    const n = Number(p);
+    if (n < 0.0001) return `$${n.toFixed(8)}`;
+    if (n < 1) return `$${n.toFixed(6)}`;
+    return `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`;
   };
 
   const getLiquidity = () => {
-    if (pairDetails?.liquidity?.usd) {
-      return formatNumber(pairDetails.liquidity.usd);
-    }
-    if (pairDetails?.trading_data?.liquidity) {
-      try {
-        const liquidityData = JSON.parse(pairDetails.trading_data.liquidity);
-        return liquidityData.usd ? formatNumber(liquidityData.usd) : "N/A";
-      } catch (e) {
-        return "N/A";
-      }
-    }
-    return "N/A";
+    if (pairDetails?.liquidity?.usd) return formatNum(pairDetails.liquidity.usd);
+    try { const d = JSON.parse(pairDetails?.trading_data?.liquidity || "{}"); return d.usd ? formatNum(d.usd) : "N/A"; }
+    catch { return "N/A"; }
   };
 
-  const getFdv = () => {
-    if (pairDetails?.fdv) {
-      return formatNumber(pairDetails.fdv);
-    }
-    if (pairDetails?.trading_data?.fdv) {
-      return formatNumber(Number(pairDetails.trading_data.fdv));
-    }
-    return "N/A";
-  };
+  const h24Change = pairDetails?.price_change?.h24 ?? 0;
 
-  const getMarketCap = () => {
-    if (pairDetails?.market_cap) {
-      return formatNumber(Number(pairDetails.market_cap));
-    }
-    if (pairDetails?.trading_data?.market_cap) {
-      return formatNumber(Number(pairDetails.trading_data.market_cap));
-    }
-    return "N/A";
-  };
+  const PLATFORM_FEE = 0.0025;
+  const estimatedFee = tradeAmount ? (parseFloat(tradeAmount) * PLATFORM_FEE).toFixed(4) : null;
 
-  const getVolume = () => {
-    if (pairDetails?.volume?.h24) {
-      return formatNumber(pairDetails.volume.h24);
-    }
-    if (pairDetails?.trading_data?.volume) {
-      try {
-        const volumeData = JSON.parse(pairDetails.trading_data.volume);
-        return volumeData.h24 ? formatNumber(volumeData.h24) : "N/A";
-      } catch (e) {
-        return "N/A";
-      }
-    }
-    return "N/A";
-  };
-
-  const handleCopy = async () => {
+  const handleCopy = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(pairAddress);
-      setCopyMessage("Address copied!");
+      await navigator.clipboard.writeText(text);
+      setCopyMessage("Copied!");
       setTimeout(() => setCopyMessage(null), 2000);
-    } catch (error) {
-      setCopyMessage("Failed to copy");
-    }
+    } catch { setCopyMessage("Failed to copy"); }
   };
+
+  const handleTrade = () => {
+    if (!isConnected) { open(); return; }
+    window.open(dexUrl, "_blank");
+  };
+
+  const txns24 = pairDetails?.txns?.h24;
+  const totalTxns = txns24 ? txns24.buys + txns24.sells : null;
+  const buysRatio = totalTxns ? Math.round((txns24.buys / totalTxns) * 100) : 50;
 
   return (
-    <>
-      {/* Swap Modal */}
-      <Dialog
-        className="bg-black overflow-auto"
-        size="xs"
-        open={openModal}
-        handler={handleOpen}
-      >
-        <DialogHeader className="justify-between items-center">
-          <div>
-            <Typography variant="h5" color="white">
-              🔥 Ready to swap?
-            </Typography>
-            <Typography color="gray" variant="paragraph">
-              Make sure to connect your wallet before swapping.
-            </Typography>
-          </div>
-          <IconButton
-            color="blue-gray"
-            size="sm"
-            variant="text"
-            onClick={handleOpen}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-              className="h-5 w-5"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </IconButton>
-        </DialogHeader>
-        <DialogBody className="overflow-y-scroll !px-5">
-          <OkxDexWidget chainId={chainId} tokenAddress={base_token?.address} />
-        </DialogBody>
-      </Dialog>
+    <div className="flex flex-col gap-3 h-fit">
 
-      {/* Token Info Panel */}
-      <div style={{ backgroundColor: '#1C1C22' }} className="p-4 rounded-lg h-fit">
-        {/* Token Header */}
-        <div className="flex items-center space-x-3 mb-4">
-          <div className="relative">
+      {/* Token Header */}
+      <div style={{ backgroundColor: "#1C1C22" }} className="rounded-xl p-4">
+        <div className="flex items-center gap-3 mb-3">
+          <div className="relative flex-shrink-0">
             <Avatar
-              src={info?.imageUrl || `https://ui-avatars.com/api/?name=${base_token?.symbol || 'Token'}&background=random`}
-              alt="Token Logo"
+              src={info?.imageUrl || `https://ui-avatars.com/api/?name=${base_token?.symbol || "T"}&background=random&color=fff&size=128`}
+              alt={base_token?.symbol}
               size="md"
-              className="w-12 h-12"
+              className="w-12 h-12 border-2 border-gray-600"
             />
-            <div className="absolute -top-1 -right-1 bg-white rounded-full p-0.5">
-              <img
-                src={networkIcon}
-                alt="Network"
-                className="w-3 h-3 rounded-full"
-              />
-            </div>
+            <img src={networkIcon} alt={chainId} className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full border border-gray-700 bg-gray-900" />
           </div>
-          <div className="flex-1">
-            <Typography variant="h6" color="white" className="font-bold text-lg">
-              {base_token?.symbol || "Unknown"}
-            </Typography>
-            <Typography color="gray" className="text-sm">
-              {base_token?.name || "Unknown Token"}
-            </Typography>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-white font-bold text-lg leading-tight truncate">{base_token?.symbol || "???"}</h2>
+              {pairDetails?.is_boosted && (
+                <span className="text-yellow-400 text-xs font-semibold bg-yellow-400/10 border border-yellow-400/30 px-1.5 py-0.5 rounded-full"> Boosted</span>
+              )}
+            </div>
+            <p className="text-gray-400 text-xs truncate">{base_token?.name || "Unknown Token"}</p>
+            <p className="text-gray-500 text-xs">
+              {chainId === "solana" ? "Solana" : chainId === "bsc" ? "BNB Chain" : "Ethereum"}  <span className="text-gray-400">{dexName}</span>
+            </p>
           </div>
         </div>
 
-        {/* Social Links */}
-        <div className="flex space-x-2 mb-4">
+        {/* Socials */}
+        <div className="flex items-center gap-2 mb-3 flex-wrap">
           {info?.websites?.length > 0 && (
             <Link href={info.websites[0].url} target="_blank">
-              <Button size="sm" className="p-2" style={{ backgroundColor: '#1D1C23' }}>
-                <FaGlobe className="w-4 h-4" />
-              </Button>
+              <button className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs text-gray-300 hover:text-white border border-gray-700 hover:border-gray-500 transition-colors" style={{ backgroundColor: "#16161C" }}>
+                <FaGlobe className="w-3 h-3" /> Website
+              </button>
             </Link>
           )}
-          {info?.socials?.map((social: any, index: number) => (
-            <Link key={index} href={social.url} target="_blank">
-              <Button size="sm" className="p-2" style={{ backgroundColor: '#1D1C23' }}>
-                {social.type === "telegram" ? (
-                  <FaTelegram className="w-4 h-4" />
-                ) : (
-                  <FaSquareXTwitter className="w-4 h-4" />
-                )}
-              </Button>
+          {info?.socials?.map((s: any, i: number) => (
+            <Link key={i} href={s.url} target="_blank">
+              <button className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs text-gray-300 hover:text-white border border-gray-700 hover:border-gray-500 transition-colors" style={{ backgroundColor: "#16161C" }}>
+                {s.type === "telegram" ? <FaTelegram className="w-3 h-3" /> : <FaSquareXTwitter className="w-3 h-3" />}
+                <span className="capitalize">{s.type}</span>
+              </button>
             </Link>
           ))}
         </div>
 
-        {/* Price Section */}
-        <div className="mb-4 p-3 rounded-lg" style={{ backgroundColor: '#1D1C23' }}>
-          <Typography color="gray" className="text-xs uppercase tracking-wide mb-1">
-            Price USD
-          </Typography>
-          <Typography variant="h5" color="white" className="font-bold">
-            {getPrice()}
-          </Typography>
-          <Typography color="gray" className="text-sm">
-            {pairDetails?.price_native ? `${Number(pairDetails.price_native).toFixed(8)} ${quote_token?.symbol}` : "N/A"}
-          </Typography>
+        {/* Price */}
+        <div className="mb-1">
+          <span className="text-white font-bold text-2xl">{getPrice()}</span>
+          <span className={`ml-2 text-sm font-semibold ${pctColor(h24Change)}`}>{formatPct(h24Change)} 24H</span>
         </div>
+        <p className="text-gray-500 text-xs mb-3">
+          {pairDetails?.price_native ? `${Number(pairDetails.price_native).toFixed(8)} ${quote_token?.symbol || "SOL"}` : ""}
+        </p>
 
-        {/* Key Metrics */}
-        <div className="grid grid-cols-2 gap-3 mb-4">
-          <div className="p-2 rounded" style={{ backgroundColor: '#1D1C23' }}>
-            <Typography color="gray" className="text-xs">LIQUIDITY</Typography>
-            <Typography color="white" className="text-sm font-semibold">
-              {getLiquidity()}
-            </Typography>
-          </div>
-          <div className="p-2 rounded" style={{ backgroundColor: '#1D1C23' }}>
-            <Typography color="gray" className="text-xs">FDV</Typography>
-            <Typography color="white" className="text-sm font-semibold">
-              {getFdv()}
-            </Typography>
-          </div>
-          <div className="p-2 rounded" style={{ backgroundColor: '#1D1C23' }}>
-            <Typography color="gray" className="text-xs">MKT CAP</Typography>
-            <Typography color="white" className="text-sm font-semibold">
-              {getMarketCap()}
-            </Typography>
-          </div>
-          <div className="p-2 rounded" style={{ backgroundColor: '#1D1C23' }}>
-            <Typography color="gray" className="text-xs">24H VOL</Typography>
-            <Typography color="white" className="text-sm font-semibold">
-              {getVolume()}
-            </Typography>
-          </div>
-        </div>
-
-        {/* Performance */}
-        <div className="mb-4">
-          <Typography color="gray" className="text-xs uppercase tracking-wide mb-2">
-            Performance
-          </Typography>
-          <div className="grid grid-cols-4 gap-2">
-            {[
-              { label: "5M", value: pairDetails?.price_change?.m5 },
-              { label: "1H", value: pairDetails?.price_change?.h1 },
-              { label: "6H", value: pairDetails?.price_change?.h6 },
-              { label: "24H", value: pairDetails?.price_change?.h24 },
-            ].map((item) => (
-              <div key={item.label} className="text-center p-2 rounded" style={{ backgroundColor: '#1D1C23' }}>
-                <Typography color="gray" className="text-xs">{item.label}</Typography>
-                <Typography
-                  className={`text-sm font-semibold ${
-                    item.value >= 0 ? "text-green-400" : "text-red-400"
-                  }`}
-                >
-                  {item.value !== undefined ? formatPercentage(item.value) : "N/A"}
-                </Typography>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Trading Data */}
-        <div className="mb-4">
-          <Typography color="gray" className="text-xs uppercase tracking-wide mb-2">
-            Trading Data
-          </Typography>
-          <div className="space-y-2">
-            <div className="flex justify-between p-2 rounded" style={{ backgroundColor: '#1D1C23' }}>
-              <Typography color="gray" className="text-xs">TXNS</Typography>
-              <Typography color="white" className="text-sm">
-                {pairDetails?.txns?.h24 ? 
-                  (pairDetails.txns.h24.buys + pairDetails.txns.h24.sells).toLocaleString() : "N/A"}
-              </Typography>
-            </div>
-            <div className="flex justify-between p-2 rounded" style={{ backgroundColor: '#1D1C23' }}>
-              <Typography color="gray" className="text-xs">BUYS</Typography>
-              <Typography color="green" className="text-sm">
-                {pairDetails?.txns?.h24?.buys || "N/A"}
-              </Typography>
-            </div>
-            <div className="flex justify-between p-2 rounded" style={{ backgroundColor: '#1D1C23' }}>
-              <Typography color="gray" className="text-xs">SELLS</Typography>
-              <Typography color="red" className="text-sm">
-                {pairDetails?.txns?.h24?.sells || "N/A"}
-              </Typography>
-            </div>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="space-y-2">
-          <div className="flex space-x-2">
-            <Button
-              onClick={() => tickerForFavorites && toggleFav(tickerForFavorites)}
-              size="sm"
-              className="flex-1 bg-gray-700 hover:bg-gray-600 flex items-center justify-center space-x-1"
-            >
-              {isFavoriteTicker ? <FaHeart className="w-4 h-4" /> : <FaRegHeart className="w-4 h-4" />}
-              <span>Watchlist</span>
-            </Button>
-            <Button
-              size="sm"
-              className="bg-gray-700 hover:bg-gray-600 p-2"
-            >
-              <FaBell className="w-4 h-4" />
-            </Button>
-          </div>
-          
-          <Button
-            onClick={() => {
-              if (isConnected) {
-                handleOpen();
-              } else {
-                open();
-              }
-            }}
-            className="w-full bg-tickerGreen hover:bg-tickerGreenHover text-black font-semibold"
+        {/* Watchlist */}
+        <div className="flex gap-2">
+          <button
+            onClick={() => tickerForFavorites && toggleFav(tickerForFavorites)}
+            className="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold border border-gray-600 hover:bg-gray-700 transition-colors text-gray-300"
+            style={{ backgroundColor: "#16161C" }}
           >
-            Trade on {chainId === "solana" ? "Raydium" : "Uniswap"}
-          </Button>
-          
-          {/* Boost Button */}
-          <Button
-            onClick={() => router.push("/pay/trending")}
-            className="w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-semibold flex items-center justify-center gap-2"
-          >
-            <FaRocket className="w-4 h-4" />
-            Boost to Trending
-          </Button>
-          
-          <Button
-            onClick={handleCopy}
-            variant="outlined"
-            size="sm"
-            className="w-full border-gray-600 text-gray-300 hover:bg-gray-800 flex items-center justify-center space-x-2"
-          >
-            <span>{formatAddress(pairAddress)}</span>
-            <IoCopy className="w-4 h-4" />
-          </Button>
+            {isFavoriteTicker ? <FaHeart className="text-red-400" /> : <FaRegHeart />} Watchlist
+          </button>
         </div>
-
-        {copyMessage && (
-          <GetAlert message={copyMessage} type="success" open={true} />
-        )}
       </div>
-    </>
+
+      {/* Buy / Sell Panel */}
+      <div style={{ backgroundColor: "#1C1C22" }} className="rounded-xl p-4">
+        <div className="flex rounded-lg overflow-hidden mb-4 border border-gray-700">
+          <button
+            onClick={() => setTradeTab("buy")}
+            className={`flex-1 py-2.5 text-sm font-bold transition-colors ${tradeTab === "buy" ? "bg-green-500 text-white" : "text-gray-400 hover:text-white"}`}
+          >
+             Buy
+          </button>
+          <button
+            onClick={() => setTradeTab("sell")}
+            className={`flex-1 py-2.5 text-sm font-bold transition-colors ${tradeTab === "sell" ? "bg-red-500 text-white" : "text-gray-400 hover:text-white"}`}
+          >
+             Sell
+          </button>
+        </div>
+
+        <div className="mb-3">
+          <label className="text-gray-400 text-xs mb-1 block">
+            {tradeTab === "buy" ? `Amount (${quote_token?.symbol || "SOL"})` : `Amount (${base_token?.symbol || "Token"})`}
+          </label>
+          <div className="flex items-center bg-black/30 border border-gray-700 rounded-lg px-3 py-2.5 focus-within:border-gray-500">
+            <input
+              type="number"
+              value={tradeAmount}
+              onChange={(e) => setTradeAmount(e.target.value)}
+              placeholder="0.00"
+              className="bg-transparent text-white text-sm w-full outline-none"
+            />
+            <span className="text-gray-400 text-xs ml-2 flex-shrink-0">
+              {tradeTab === "buy" ? quote_token?.symbol || "SOL" : base_token?.symbol || "TOKEN"}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-4 gap-1.5 mb-4">
+          {["0.1", "0.25", "0.5", "1"].map((v) => (
+            <button
+              key={v}
+              onClick={() => setTradeAmount(v)}
+              className="py-1.5 rounded text-xs font-medium text-gray-300 hover:text-white border border-gray-700 hover:border-gray-500 transition-colors"
+              style={{ backgroundColor: "#16161C" }}
+            >{v}</button>
+          ))}
+        </div>
+
+        {estimatedFee && (
+          <div className="mb-3 px-3 py-2 rounded-lg border border-blue-500/20 text-xs text-blue-300" style={{ backgroundColor: "#0D1B2A" }}>
+            Platform fee (0.25%): ~{estimatedFee} {tradeTab === "buy" ? quote_token?.symbol || "SOL" : base_token?.symbol}
+          </div>
+        )}
+
+        <button
+          onClick={handleTrade}
+          className={`w-full py-3 rounded-lg font-bold text-sm transition-all ${tradeTab === "buy" ? "bg-green-500 hover:bg-green-400 text-white" : "bg-red-500 hover:bg-red-400 text-white"}`}
+        >
+          {isConnected ? `${tradeTab === "buy" ? "Buy" : "Sell"} on ${dexName} ` : "Connect Wallet"}
+        </button>
+
+        <div className="mt-3 flex items-start gap-1.5 text-xs text-gray-500">
+          <FaShieldAlt className="w-3 h-3 mt-0.5 flex-shrink-0 text-gray-600" />
+          <span>
+            Ticker Booster charges a <span className="text-gray-400">0.25% platform fee</span> on trades via our interface. You will be redirected to {dexName} to complete the transaction.
+          </span>
+        </div>
+      </div>
+
+      {/* Key Metrics */}
+      <div style={{ backgroundColor: "#1C1C22" }} className="rounded-xl p-4">
+        <h3 className="text-gray-400 text-xs font-semibold uppercase tracking-wider mb-3">Token Stats</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            { label: "LIQUIDITY", value: getLiquidity() },
+            { label: "FDV", value: pairDetails?.fdv ? formatNum(Number(pairDetails.fdv)) : "N/A" },
+            { label: "MKT CAP", value: pairDetails?.market_cap ? formatNum(Number(pairDetails.market_cap)) : "N/A" },
+            { label: "24H VOL", value: pairDetails?.volume?.h24 ? formatNum(pairDetails.volume.h24) : "N/A" },
+          ].map((m) => (
+            <div key={m.label} className="rounded-lg p-2.5" style={{ backgroundColor: "#16161C" }}>
+              <p className="text-gray-500 text-xs">{m.label}</p>
+              <p className="text-white text-sm font-semibold">{m.value}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Price Changes */}
+      <div style={{ backgroundColor: "#1C1C22" }} className="rounded-xl p-4">
+        <h3 className="text-gray-400 text-xs font-semibold uppercase tracking-wider mb-3">Price Change</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            { label: "5M", v: pairDetails?.price_change?.m5 },
+            { label: "1H", v: pairDetails?.price_change?.h1 },
+            { label: "6H", v: pairDetails?.price_change?.h6 },
+            { label: "24H", v: pairDetails?.price_change?.h24 },
+          ].map((item) => (
+            <div key={item.label} className="text-center rounded-lg py-2 px-2 min-w-0" style={{ backgroundColor: "#16161C" }}>
+              <p className="text-gray-500 text-xs mb-0.5">{item.label}</p>
+              <p className={`text-xs font-bold leading-tight break-all ${pctColor(item.v)}`} title={formatPct(item.v)}>{formatPct(item.v)}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Transactions */}
+      <div style={{ backgroundColor: "#1C1C22" }} className="rounded-xl p-4">
+        <h3 className="text-gray-400 text-xs font-semibold uppercase tracking-wider mb-3">Transactions (24H)</h3>
+        {txns24 && (
+          <div className="mb-3">
+            <div className="flex justify-between text-xs mb-1">
+              <span className="text-green-400 font-semibold">B {txns24.buys?.toLocaleString()}</span>
+              <span className="text-red-400 font-semibold">S {txns24.sells?.toLocaleString()}</span>
+            </div>
+            <div className="h-2 rounded-full overflow-hidden bg-red-900/40">
+              <div className="h-full bg-green-500 rounded-full" style={{ width: `${buysRatio}%` }} />
+            </div>
+          </div>
+        )}
+        <div className="space-y-2">
+          {[
+            { label: "Total TXNs", value: totalTxns?.toLocaleString() },
+            { label: "Buys", value: txns24?.buys?.toLocaleString(), color: "text-green-400" },
+            { label: "Sells", value: txns24?.sells?.toLocaleString(), color: "text-red-400" },
+            { label: "Vol 1H", value: pairDetails?.volume?.h1 ? formatNum(pairDetails.volume.h1) : "N/A" },
+            { label: "Vol 6H", value: pairDetails?.volume?.h6 ? formatNum(pairDetails.volume.h6) : "N/A" },
+            { label: "Makers", value: pairDetails?.makers?.toLocaleString?.() },
+          ].map((row) => (
+            <div key={row.label} className="flex justify-between items-center text-xs">
+              <span className="text-gray-500">{row.label}</span>
+              <span className={row.color || "text-white"}>{row.value ?? "N/A"}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Contract + Explorer + Boost */}
+      <div style={{ backgroundColor: "#1C1C22" }} className="rounded-xl p-4 space-y-2">
+        <h3 className="text-gray-400 text-xs font-semibold uppercase tracking-wider mb-2">Contract</h3>
+        <button
+          onClick={() => handleCopy(base_token?.address || pairAddress)}
+          className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-gray-700 hover:border-gray-500 transition-colors text-xs"
+          style={{ backgroundColor: "#16161C" }}
+        >
+          <span className="text-gray-300 font-mono truncate">{formatAddress(base_token?.address || pairAddress)}</span>
+          <IoCopy className="w-3.5 h-3.5 text-gray-500 ml-2 flex-shrink-0" />
+        </button>
+
+        <Link href={
+          chainId === "solana" ? `https://solscan.io/token/${base_token?.address}`
+          : chainId === "bsc" ? `https://bscscan.com/token/${base_token?.address}`
+          : `https://etherscan.io/token/${base_token?.address}`
+        } target="_blank">
+          <button className="w-full flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs text-gray-400 hover:text-white border border-gray-700 hover:border-gray-500 transition-colors mt-1" style={{ backgroundColor: "#16161C" }}>
+            <BiLinkExternal className="w-3.5 h-3.5" /> View on Explorer
+          </button>
+        </Link>
+
+        <button
+          onClick={() => router.push("/pay/trending")}
+          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg font-semibold text-sm bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-400 hover:to-red-400 text-white transition-all"
+        >
+          <FaRocket className="w-3.5 h-3.5" /> Boost to Trending
+        </button>
+      </div>
+
+      {copyMessage && <GetAlert message={copyMessage} type="success" open={true} />}
+    </div>
   );
 }

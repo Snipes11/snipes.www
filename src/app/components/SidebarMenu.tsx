@@ -9,7 +9,6 @@ import {
   MdLogout,
   MdRemoveRedEye,
 } from "react-icons/md";
-import { FaWallet } from "react-icons/fa";
 import { RiAdvertisementFill } from "react-icons/ri";
 import { FaHotjar, FaInfoCircle } from "react-icons/fa";
 import { MdPerson } from "react-icons/md";
@@ -83,11 +82,6 @@ export function SidebarWithBurgerMenu({ isConnected, onOpenSecurityModal }: Side
           
           <div className="flex-1 overflow-y-auto scrollbar-hide pb-4" style={{ scrollBehavior: 'smooth' }}>
           <SidebarSection title="Menu">
-            <SidebarButton
-              icon={<FaWallet />}
-              text="Portfolio"
-              link="portfolio"
-            />
             <SidebarButton
               icon={<MdRemoveRedEye />}
               text="My Watchlist"

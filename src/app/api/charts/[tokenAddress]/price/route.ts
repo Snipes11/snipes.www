@@ -1,61 +1,62 @@
 import { NextRequest, NextResponse } from 'next/server';
+import axios from 'axios';
+
+const BACKEND = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "http://localhost:3001";
 
 /**
- * Get current price for a token
- * GET /api/charts/[tokenAddress]/price
+ * GET /api/charts/[tokenAddress]/price?chain=ethereum
+ * Proxies to: GET {BACKEND}/api/charts/{tokenAddress}/price?chain=…
  */
-
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ tokenAddress: string }> }
 ) {
   try {
     const { tokenAddress } = await params;
+    const chain = request.nextUrl.searchParams.get('chain') || 'ethereum';
 
-    // Fetch current price from your database or Guardis API
-    const apiUrl = `${process.env.NEXT_PUBLIC_API_BASE_URL}/dex/tokens/solana/${tokenAddress}`;
-    
-    const response = await fetch(apiUrl, {
-      headers: {
-        'Authorization': `Bearer ${process.env.NEXT_PUBLIC_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      next: { revalidate: 5 }, // Cache for 5 seconds
-    });
-
-    if (!response.ok) {
-      // Return 0 values for tokens that don't exist yet
-      if (response.status === 404) {
-        return NextResponse.json({
-          success: true,
-          tokenAddress,
-          price: 0,
-          priceChange24h: 0,
-          volume24h: 0,
-          timestamp: Date.now(),
-        });
-      }
-      throw new Error(`Guardis API error: ${response.status}`);
+    if (!tokenAddress || tokenAddress.length < 6) {
+      return NextResponse.json({ success: false, error: 'Invalid token address' }, { status: 400 });
     }
 
-    const data = await response.json();
+    // Primary: GET /api/charts/{tokenAddress}/price?chain=…
+    try {
+      const url = `${BACKEND}/api/charts/${tokenAddress}/price?chain=${chain}`;
+      console.log(`📡 [price] ${url}`);
+      const { data } = await axios.get(url, { timeout: 8000 });
+
+      return NextResponse.json({
+        success: true,
+        tokenAddress,
+        chain,
+        price:          parseFloat(data.price ?? data.priceUsd ?? data.price_usd ?? '0'),
+        priceChange24h: parseFloat(data.priceChange24h ?? data.price_change?.h24 ?? '0'),
+        volume24h:      parseFloat(data.volume24h ?? data.volume?.h24 ?? '0'),
+        timestamp:      data.timestamp ?? Date.now(),
+      });
+    } catch (primaryErr: any) {
+      console.warn(`⚠️ [price] Primary failed (${primaryErr.message}), trying indexed-tokens`);
+    }
+
+    // Fallback: derive price from /indexed-tokens/{chain}/{tokenAddress}
+    const fallbackUrl = `${BACKEND}/indexed-tokens/${chain}/${tokenAddress}`;
+    const { data: fb } = await axios.get(fallbackUrl, { timeout: 8000 });
+    const token = fb?.token ?? fb?.pair ?? fb?.data ?? (Array.isArray(fb) ? fb[0] : null) ?? fb;
 
     return NextResponse.json({
       success: true,
       tokenAddress,
-      price: parseFloat(data.priceUsd || '0'),
-      priceChange24h: parseFloat(data.priceChange?.h24 || '0'),
-      volume24h: parseFloat(data.volume?.h24 || '0'),
-      timestamp: Date.now(),
+      chain,
+      price:          parseFloat(token?.price_usd ?? '0'),
+      priceChange24h: parseFloat(token?.price_change?.h24 ?? '0'),
+      volume24h:      parseFloat(token?.volume?.h24 ?? '0'),
+      timestamp:      Date.now(),
     });
-  } catch (error) {
-    console.error('Price API error:', error);
+  } catch (error: any) {
+    console.error('❌ [price] Error:', error?.message ?? error);
     return NextResponse.json(
-      { 
-        success: false, 
-        error: error instanceof Error ? error.message : 'Failed to fetch price' 
-      },
-      { status: 500 }
+      { success: false, error: error instanceof Error ? error.message : 'Failed to fetch price' },
+      { status: error?.response?.status ?? 500 }
     );
   }
 }

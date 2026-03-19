@@ -106,11 +106,11 @@ export default function SmartChartEmbed({
       <div className="flex items-center justify-center h-[600px] bg-gray-800 rounded-lg">
         <Typography
           className="text-gray-400"
-          placeholder={undefined}
-          onPointerEnterCapture={undefined}
-          onPointerLeaveCapture={undefined}
-          onResize={undefined}
-          onResizeCapture={undefined}
+         
+         
+         
+         
+         
         >
           Loading chart...
         </Typography>
@@ -123,21 +123,21 @@ export default function SmartChartEmbed({
       <div className="flex flex-col items-center justify-center h-[600px] bg-gray-800 rounded-lg">
         <Typography
           className="text-gray-400 mb-2"
-          placeholder={undefined}
-          onPointerEnterCapture={undefined}
-          onPointerLeaveCapture={undefined}
-          onResize={undefined}
-          onResizeCapture={undefined}
+         
+         
+         
+         
+         
         >
           No chart available for this token
         </Typography>
         <Typography
           className="text-gray-500 text-sm"
-          placeholder={undefined}
-          onPointerEnterCapture={undefined}
-          onPointerLeaveCapture={undefined}
-          onResize={undefined}
-          onResizeCapture={undefined}
+         
+         
+         
+         
+         
         >
           Chart data may not be available yet for newly listed tokens
         </Typography>
@@ -159,11 +159,11 @@ export default function SmartChartEmbed({
                   ? "bg-blue-600 text-white"
                   : "bg-gray-700 text-gray-300"
               }`}
-              placeholder=""
-              onPointerEnterCapture={undefined}
-              onPointerLeaveCapture={undefined}
-              onResize={undefined}
-              onResizeCapture={undefined}
+             
+             
+             
+             
+             
             >
               Live Chart
             </Button>
@@ -177,11 +177,11 @@ export default function SmartChartEmbed({
                   ? "bg-green-600 text-white"
                   : "bg-gray-700 text-gray-300"
               }`}
-              placeholder=""
-              onPointerEnterCapture={undefined}
-              onPointerLeaveCapture={undefined}
-              onResize={undefined}
-              onResizeCapture={undefined}
+             
+             
+             
+             
+             
             >
               Pump.fun
             </Button>
@@ -195,11 +195,11 @@ export default function SmartChartEmbed({
                   ? "bg-orange-600 text-white"
                   : "bg-gray-700 text-gray-300"
               }`}
-              placeholder=""
-              onPointerEnterCapture={undefined}
-              onPointerLeaveCapture={undefined}
-              onResize={undefined}
-              onResizeCapture={undefined}
+             
+             
+             
+             
+             
             >
               CoinGecko
             </Button>

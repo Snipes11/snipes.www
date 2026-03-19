@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import axios from 'axios';
+import { getServerApiUrl } from '@/app/utils/apiConfig';
 
 /**
  * Chart API — GET /api/charts/[tokenAddress]
  * Query params: interval (5m|15m|30m|1h|4h|1d), limit, chain, coinGeckoId
  *
  * Source priority:
- *   1. CoinGecko  — contract address lookup → /coins/{id}/ohlc  (real OHLCV)
- *   2. Guardis    — NEXT_PUBLIC_API_BASE_URL or https://api.guardis.finance
+ *   1. Backend   — {API_BASE_URL}/api/charts/{tokenAddress}
+ *   2. CoinGecko — contract address lookup → /coins/{id}/ohlc  (real OHLCV)
  */
 
 const CG_BASE = 'https://api.coingecko.com/api/v3';
@@ -23,15 +24,15 @@ const CG_PLATFORM_MAP: Record<string, string> = {
   base: 'base',
 };
 
-// interval label → [CoinGecko days, CoinGecko ohlc-days (must be 1/7/14/30/90/180/365), Guardis interval_minutes]
-const INTERVAL_MAP: Record<string, [number, number, number]> = {
-  '1m':  [1,  1,   1],
-  '5m':  [1,  1,   5],
-  '15m': [1,  1,   15],
-  '30m': [2,  7,   30],
-  '1h':  [7,  7,   60],
-  '4h':  [30, 30,  240],
-  '1d':  [90, 90,  1440],
+// interval label → [CoinGecko days, CoinGecko ohlc-days (must be 1/7/14/30/90/180/365)]
+const INTERVAL_MAP: Record<string, [number, number]> = {
+  '1m':  [1,  1],
+  '5m':  [1,  1],
+  '15m': [1,  1],
+  '30m': [2,  7],
+  '1h':  [7,  7],
+  '4h':  [30, 30],
+  '1d':  [90, 90],
 };
 
 interface OHLCCandle {
@@ -43,7 +44,44 @@ interface OHLCCandle {
   volume: number;
 }
 
-// ─── Source 1: CoinGecko ──────────────────────────────────────────────────────
+// ─── Source 1: Backend — GET /api/charts/{tokenAddress}?interval=…&limit=…&chain=…&source=auto ──
+async function fetchFromBackend(
+  tokenAddress: string,
+  interval: string,
+  limit: number,
+  chain: string,
+): Promise<OHLCCandle[]> {
+  const VALID_INTERVALS = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'];
+  const safeInterval = VALID_INTERVALS.includes(interval) ? interval : '5m';
+
+  try {
+    const BACKEND = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "http://localhost:3001";
+    const params = new URLSearchParams({ interval: safeInterval, limit: String(limit), chain, source: 'auto' });
+    const url = `${BACKEND}/api/charts/${tokenAddress}?${params}`;
+    console.log(`📡 [charts/${tokenAddress}] Backend: ${url}`);
+    const res = await axios.get(url, { timeout: 8000, headers: { Accept: 'application/json' } });
+
+    const raw: any[] = res.data?.candles ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
+    if (raw.length === 0) return [];
+
+    const candles: OHLCCandle[] = raw.map((item: any) => ({
+      time: typeof item.time === 'number' ? item.time : Math.floor(new Date(item.timestamp ?? item.time).getTime() / 1000),
+      open:   parseFloat(item.open   ?? 0),
+      high:   parseFloat(item.high   ?? 0),
+      low:    parseFloat(item.low    ?? 0),
+      close:  parseFloat(item.close  ?? item.price ?? 0),
+      volume: parseFloat(item.volume ?? 0),
+    }));
+
+    console.log(`✅ [Backend] ${candles.length} candles for ${tokenAddress}`);
+    return candles;
+  } catch (err: any) {
+    console.warn(`⚠️ [Backend] Chart fetch failed for ${tokenAddress}:`, err?.message ?? err);
+    return [];
+  }
+}
+
+// ─── Source 2: CoinGecko ──────────────────────────────────────────────────────
 async function fetchFromCoinGecko(
   tokenAddress: string,
   chain: string,
@@ -110,46 +148,6 @@ async function fetchFromCoinGecko(
   }
 }
 
-// ─── Source 2: Guardis ────────────────────────────────────────────────────────
-async function fetchFromGuardis(
-  tokenAddress: string,
-  chain: string,
-  intervalMinutes: number,
-  limit: number
-): Promise<OHLCCandle[]> {
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'https://api.guardis.finance';
-  const apiKey = process.env.NEXT_PUBLIC_API_KEY;
-
-  try {
-    const url = `${apiBaseUrl}/ohlcv/pair/${chain}/${tokenAddress}`;
-    const res = await axios.get(url, {
-      params: { interval_minutes: intervalMinutes, limit },
-      timeout: 10000,
-      headers: {
-        Accept: 'application/json',
-        ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
-      },
-    });
-
-    const ohlcv: any[] = res.data?.ohlcv ?? res.data?.data ?? [];
-    if (ohlcv.length === 0) return [];
-
-    const candles: OHLCCandle[] = ohlcv.map((item: any) => ({
-      time: Math.floor(new Date(item.timestamp ?? item.time).getTime() / 1000),
-      open:   parseFloat(item.open   ?? 0),
-      high:   parseFloat(item.high   ?? 0),
-      low:    parseFloat(item.low    ?? 0),
-      close:  parseFloat(item.close  ?? item.price ?? 0),
-      volume: parseFloat(item.volume ?? 0),
-    }));
-
-    console.log(`✅ [Guardis] ${candles.length} candles for ${tokenAddress}`);
-    return candles;
-  } catch (err: any) {
-    console.warn(`⚠️ [Guardis] Failed for ${tokenAddress}:`, err?.message ?? err);
-    return [];
-  }
-}
 
 // ─── Route handler ────────────────────────────────────────────────────────────
 export async function GET(
@@ -167,15 +165,17 @@ export async function GET(
     return NextResponse.json({ success: false, candles: [], message: 'Invalid token address' });
   }
 
-  const [cgDays, ohlcDays, intervalMinutes] = INTERVAL_MAP[interval] ?? INTERVAL_MAP['5m'];
+  const [cgDays, ohlcDays] = INTERVAL_MAP[interval] ?? INTERVAL_MAP['5m'];
 
-  // ── 1. CoinGecko
-  let candles = await fetchFromCoinGecko(tokenAddress, chain, coinGeckoId, ohlcDays, cgDays, limit);
+  // ── 1. Backend (primary source per API spec)
+  let candles = await fetchFromBackend(tokenAddress, interval, limit, chain);
+  let source = 'backend';
 
-  // ── 2. Guardis fallback
+  // ── 2. CoinGecko fallback
   if (candles.length === 0) {
-    console.log(`📊 [Guardis] Falling back to Guardis for ${tokenAddress}`);
-    candles = await fetchFromGuardis(tokenAddress, chain, intervalMinutes, limit);
+    console.log(`📊 [CoinGecko] Falling back for ${tokenAddress}`);
+    candles = await fetchFromCoinGecko(tokenAddress, chain, coinGeckoId, ohlcDays, cgDays, limit);
+    source = 'coingecko';
   }
 
   return NextResponse.json({
@@ -184,7 +184,7 @@ export async function GET(
     interval,
     candles: candles.sort((a, b) => a.time - b.time),
     count: candles.length,
-    source: candles.length > 0 ? undefined : 'none',
+    source: candles.length > 0 ? source : 'none',
     message: candles.length === 0
       ? 'No chart data available — token may be too new or not yet indexed'
       : undefined,

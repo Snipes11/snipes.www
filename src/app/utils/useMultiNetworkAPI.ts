@@ -28,7 +28,7 @@ export interface ChartDataOptions {
   interval?: string;
   limit?: number;
   chain?: string;
-  source?: 'coingecko' | 'guardis';
+  source?: 'coingecko' | 'dexscreener';
 }
 
 export interface APIResponse {

@@ -35,6 +35,30 @@ html, body, #__next, [data-nextjs-scroll-focus-boundary] {
   background-color: var(--bg-primary);
 }
 
+/* AppKit/WalletConnect Modal Fixes - Must be at root level */
+/* Force modal to center on screen, especially on mobile */
+w3m-modal,
+wcm-modal,
+appkit-modal,
+[data-w3m],
+[data-wcm],
+[data-appkit] {
+  position: fixed !important;
+  z-index: 99999 !important;
+}
+
+/* Modal positioning - center on screen */
+@media screen {
+  w3m-modal,
+  wcm-modal,
+  appkit-modal {
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    position: fixed !important;
+  }
+}
+
 /* Utility classes for theme colors */
 @layer utilities {
   .bg-primary { background-color: var(--bg-primary); }
@@ -117,11 +141,64 @@ appkit-button:hover button {
     font-size: 16px;
   }
   
-  /* Improve modal styling on mobile */
-  w3m-modal {
-    max-width: 90vw;
-    margin: 0 auto;
+  /* Improve modal styling on mobile - AppKit/Reown modals */
+  w3m-modal,
+  wcm-modal,
+  appkit-modal {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    max-width: 90vw !important;
+    max-height: 85vh !important;
+    margin: 0 !important;
+    z-index: 99999 !important;
   }
+
+  /* Ensure modal backdrop is properly positioned */
+  w3m-modal::part(overlay),
+  wcm-modal::part(overlay),
+  appkit-modal::part(overlay) {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    z-index: 99998 !important;
+  }
+
+  /* Modal content scrolling */
+  w3m-modal::part(container),
+  wcm-modal::part(container),
+  appkit-modal::part(container) {
+    max-height: 80vh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  /* Wallet list visibility */
+  w3m-modal w3m-wallet-button,
+  wcm-modal wcm-wallet-button,
+  appkit-modal appkit-wallet-button {
+    display: block !important;
+    width: 100% !important;
+  }
+}
+
+/* Root level modal fixes for all screen sizes */
+w3m-modal,
+wcm-modal,
+appkit-modal {
+  z-index: 99999 !important;
+}
+
+/* Ensure backdrop covers everything */
+[data-w3m-modal],
+[data-wcm-modal],
+[data-appkit-modal] {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99998 !important;
 }
 
 /* Touch device optimizations */

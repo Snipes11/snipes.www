@@ -34,10 +34,6 @@ export default function InputFetchPairs({ formik }) {
           value={formik.values.coin_name || ""}
           onChange={handleSearch}
           crossOrigin=""
-          onPointerEnterCapture={() => {}}
-          onPointerLeaveCapture={() => {}}
-          onResize={() => {}}
-          onResizeCapture={() => {}}
         />
       </div>
       {formik.touched.coin_name && formik.errors.coin_name && (

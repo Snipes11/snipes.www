@@ -10,7 +10,7 @@ function Dashboard() {
   const { isConnected } = useAppKitAccount();
 
   return (
-    <div style={{ backgroundColor: '#0C0C0D' }} className="text-white min-h-screen md:flex-row">
+    <div className="bg-primary text-white min-h-screen md:flex-row">
       {/* Header */}
       <Header />
 

@@ -63,16 +63,19 @@ export class NewTokenWebSocket {
     private url?: string,
     private protocols?: string[]
   ) {
-    // Use environment variable or default to localhost
-    this.url = url || `ws://${window.location.host}/api/new-tokens/websocket`;
+    // Use provided URL, then env variable, then fall back to current host
+    this.url = url ||
+      process.env.NEXT_PUBLIC_WS_URL ||
+      `ws://${window.location.host}/api/new-tokens/websocket`;
     this.protocols = protocols || ['new-token-stream'];
   }
 
   connect(): Promise<void> {
     return new Promise((resolve, reject) => {
       try {
-        // For development, we'll simulate WebSocket with mock data
-        if (process.env.NODE_ENV === 'development') {
+        // Only simulate WebSocket when no real server URL is configured in dev
+        const hasRealServer = !!process.env.NEXT_PUBLIC_WS_URL;
+        if (process.env.NODE_ENV === 'development' && !hasRealServer) {
           this.simulateWebSocket();
           resolve();
           return;

@@ -41,9 +41,9 @@ export default function HotTickerTable() {
   const { toggleFav, isFavorite } = useFavTickers();
 
   return (
-    <Card style={{ backgroundColor: '#1C1C22' }} className="h-full w-full rounded-lg shadow-lg p-4" placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}} onResize={() => {}} onResizeCapture={() => {}}>
+    <Card style={{ backgroundColor: '#1C1C22' }} className="h-full w-full rounded-lg shadow-lg p-4">
       {/* Table*/}
-      <CardBody className="overflow-x-auto px-0" placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}} onResize={() => {}} onResizeCapture={() => {}}>
+      <CardBody className="overflow-x-auto px-0">
         <table className="w-full table-fixed text-left text-white" style={{ minWidth: '1200px' }}>
           <thead>
             <tr className="text-gray-300 text-sm" style={{ backgroundColor: '#39393E' }}>
@@ -75,7 +75,7 @@ export default function HotTickerTable() {
                       <Typography
                       variant="small"
                       className="flex items-center justify-between font-medium leading-none text-gray-300"
-                      placeholder="" onPointerEnterCapture={() => {}} onPointerLeaveCapture={() => {}} onResize={() => {}} onResizeCapture={() => {}}
+
                     >
                       {head}{" "}
                       {index !== TABLE_HEAD.length - 1 && (
@@ -131,11 +131,7 @@ export default function HotTickerTable() {
                           const symbol = ticker?.base_token?.symbol || ticker?.symbol || 'T';
                           e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(symbol)}&background=random&color=fff&size=32`;
                         }}
-                        placeholder=""
-                        onPointerEnterCapture={() => {}}
-                        onPointerLeaveCapture={() => {}}
-                        onResize={() => {}}
-                        onResizeCapture={() => {}}
+
                       />
                       <div className="flex flex-col min-w-0">
                         <div className="flex items-center gap-1">

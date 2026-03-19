@@ -6,7 +6,7 @@ import { makeAuthenticatedRequest } from "@/app/utils/authHelper";
 async function fetchFromDexScreener(filter: string) {
   try {
     const response = await axios.get(
-      "https://api.guardis.finance/tokens/search?q=solana",
+      "https://api.dexscreener.com/latest/dex/tokens/So11111111111111111111111111111111111111112",
       { timeout: 10000 }
     );
 
@@ -63,10 +63,19 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const filter = searchParams.get("filter") || "";
   const category = searchParams.get("category") || "";
+  const page = searchParams.get("page") || "";
+  const size = searchParams.get("size") || "";
   const debug = searchParams.get("debug") === "true";
 
   try {
-    const endpoint = `active-tickers${filter ? `?filter=${filter}` : ""}${category ? `${filter ? '&' : '?'}category=${category}` : ""}`;
+    // Build query string forwarding all supported params
+    // Spec: GET /active-tickers?page, size, filter (recent|hot|ai|utility|blockchain|memes|gamefi)
+    const qp = new URLSearchParams();
+    if (filter) qp.set("filter", filter);
+    if (category) qp.set("category", category);
+    if (page) qp.set("page", page);
+    if (size) qp.set("size", size);
+    const endpoint = `active-tickers${qp.size ? `?${qp}` : ""}`;
     
     console.log(`📤 Fetching ${endpoint} with authentication`);
     

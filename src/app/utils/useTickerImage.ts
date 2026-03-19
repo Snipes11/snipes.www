@@ -42,7 +42,7 @@ export function useTickerImage(ticker: any) {
       return;
     }
 
-    // If no image found, try Guardis API then CoinGecko as fallback
+    // If no image found, try CoinGecko as fallback
     const fetchImage = async () => {
       if (!ticker?.token_address) {
         setImageUrl(getFallbackAvatar(ticker));
@@ -51,24 +51,8 @@ export function useTickerImage(ticker: any) {
 
       setIsLoading(true);
       const chain = ticker?.chain_id?.toLowerCase() || 'solana';
-      const GUARDIS_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.guardis.finance';
 
-      // 1. Try Guardis Finance for token metadata image
-      try {
-        const response = await fetch(
-          `${GUARDIS_BASE}/tokens/${chain}/${ticker.token_address}`,
-          { signal: AbortSignal.timeout(4000) }
-        );
-        if (response.ok) {
-          const data = await response.json();
-          const img =
-            data?.imageUrl || data?.logoUrl || data?.logo ||
-            data?.image || data?.info?.imageUrl;
-          if (img) { setImageUrl(img); setIsLoading(false); return; }
-        }
-      } catch { /* Guardis doesn't have this token */ }
-
-      // 2. Fall back to CoinGecko contract lookup for image
+      // Try CoinGecko contract lookup for image
       const CG_PLATFORM_MAP: Record<string, string> = {
         ethereum: 'ethereum', eth: 'ethereum',
         bsc: 'binance-smart-chain', bnb: 'binance-smart-chain',

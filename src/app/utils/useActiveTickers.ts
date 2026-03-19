@@ -14,14 +14,12 @@ const CG_PLATFORM_MAP: Record<string, string> = {
 
 /**
  * Enrich active tickers with CoinGecko market data (price, volume, market cap, image).
- * Guardis API is used for real-time order book & OHLC candles in dedicated chart routes.
  */
 const enrichTickersWithCoinGecko = async (tickers: any[]): Promise<any[]> => {
   if (tickers.length === 0) return tickers;
 
   const CG_BASE = 'https://api.coingecko.com/api/v3';
   const CG_HEADERS = { Accept: 'application/json', 'User-Agent': 'TickerBooster/1.0' };
-  const GUARDIS_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.guardis.finance';
 
   // Group by network/platform
   const byPlatform = new Map<string, any[]>();
@@ -67,26 +65,14 @@ const enrichTickersWithCoinGecko = async (tickers: any[]): Promise<any[]> => {
       }
     }
 
-    // Image enrichment: try Guardis first (they index token metadata), then CoinGecko contract lookup
+    // Image enrichment: CoinGecko contract lookup
     for (const ticker of group) {
       const tokenAddr = ticker.token_address || ticker.base_token?.address;
       if (!tokenAddr) continue;
       const addr = tokenAddr.toLowerCase();
       const existing = enrichmentMap.get(addr) || {};
 
-      // 1. Try Guardis for image (fast, no rate limit)
-      try {
-        const gRes = await axios.get(`${GUARDIS_BASE}/tokens/${platform}/${tokenAddr}`, {
-          timeout: 4000,
-          headers: { Accept: 'application/json' },
-        });
-        const img =
-          gRes.data?.imageUrl || gRes.data?.logoUrl || gRes.data?.logo ||
-          gRes.data?.image || gRes.data?.info?.imageUrl;
-        if (img) { enrichmentMap.set(addr, { ...existing, imageUrl: img }); continue; }
-      } catch { /* not in Guardis */ }
-
-      // 2. Fall back to CoinGecko contract lookup for image
+      // Try CoinGecko contract lookup for image
       try {
         const cgRes = await axios.get(
           `${CG_BASE}/coins/${platform}/contract/${tokenAddr}`,
@@ -194,7 +180,7 @@ const fetchTickers = async (filter?: string) => {
     console.log(`📸 Sample token: ${tickers[0]?.base_token?.symbol} - Category: ${tickers[0]?.category}`);
   }
   
-  // Enrich with CoinGecko (prices, volumes, images) — Guardis handles order book / OHLC in chart routes
+  // Enrich with CoinGecko (prices, volumes, images)
   console.log(`🔄 Enriching ${tickers.length} active tickers with CoinGecko market data...`);
   const enrichedTickers = await enrichTickersWithCoinGecko(tickers);
   

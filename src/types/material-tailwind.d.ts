@@ -122,4 +122,44 @@ declare module '@material-tailwind/react' {
   export const Select: React.FC<SelectProps>;
   export const Option: React.FC<OptionProps>;
   export const Avatar: React.FC<AvatarProps>;
+
+  export interface IconButtonProps extends Partial<ComponentProps<'button'>> {
+    variant?: 'filled' | 'outlined' | 'gradient' | 'text';
+    size?: 'sm' | 'md' | 'lg';
+    color?: string;
+    className?: string;
+    children?: React.ReactNode;
+    ripple?: boolean;
+    disabled?: boolean;
+    fullWidth?: boolean;
+    placeholder?: string;
+    onPointerEnterCapture?: any;
+    onPointerLeaveCapture?: any;
+    onResize?: any;
+    onResizeCapture?: any;
+  }
+
+  export const IconButton: React.FC<IconButtonProps>;
+
+  export interface InputProps extends Partial<ComponentProps<'input'>> {
+    variant?: 'outlined' | 'standard' | 'static';
+    size?: 'md' | 'lg';
+    color?: string;
+    label?: string;
+    error?: boolean;
+    success?: boolean;
+    icon?: React.ReactNode;
+    className?: string;
+    shrink?: boolean;
+    containerProps?: any;
+    labelProps?: any;
+    crossOrigin?: string;
+    placeholder?: string;
+    onPointerEnterCapture?: any;
+    onPointerLeaveCapture?: any;
+    onResize?: any;
+    onResizeCapture?: any;
+  }
+
+  export const Input: React.FC<InputProps>;
 }

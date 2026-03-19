@@ -11,22 +11,29 @@ import { getServerApiUrl } from "@/app/utils/apiConfig";
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const formData = await request.formData();
+
+    const get = (key: string) => formData.get(key) as string | null;
+
+    const token_address  = get('token_address');
+    const description    = get('description');
+    const wallet_address = get('wallet_address');
+    const amount         = get('amount');
+    const currency       = get('currency');
+    const txhash         = get('txhash');
 
     // Validate required fields
-    const requiredFields = [
-      'token_address',
-      'project_name',
-      'logo_url',
-      'description',
-      'wallet_address',
-      'amount',
-      'currency',
-      'txhash'
-    ];
+    const requiredFields: Record<string, string | null> = {
+      token_address,
+      description,
+      wallet_address,
+      amount,
+      currency,
+      txhash,
+    };
 
-    for (const field of requiredFields) {
-      if (!body[field]) {
+    for (const [field, value] of Object.entries(requiredFields)) {
+      if (!value) {
         return NextResponse.json(
           { error: `Missing required field: ${field}` },
           { status: 400 }
@@ -35,56 +42,36 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate amount (should be 0.5 SOL)
-    if (body.amount !== 0.5) {
+    if (parseFloat(amount!) !== 0.5) {
       return NextResponse.json(
         { error: 'Invalid payment amount. Required: 0.5 SOL' },
         { status: 400 }
       );
     }
 
-    // Validate logo URL format
-    if (!body.logo_url.match(/^https?:\/\/.+\.(jpg|jpeg|png|gif|webp)$/i)) {
-      return NextResponse.json(
-        { error: 'Invalid logo URL format. Must be a direct image link' },
-        { status: 400 }
-      );
-    }
-
     // Validate description length
-    if (body.description.length < 50 || body.description.length > 500) {
+    if (description!.length < 10 || description!.length > 500) {
       return NextResponse.json(
-        { error: 'Description must be between 50 and 500 characters' },
+        { error: 'Description must be between 10 and 500 characters' },
         { status: 400 }
       );
     }
 
-    // Prepare data for backend
-    const payload = {
-      token_address: body.token_address,
-      project_name: body.project_name,
-      logo_url: body.logo_url,
-      description: body.description,
-      website: body.website || null,
-      twitter: body.twitter || null,
-      telegram: body.telegram || null,
-      discord: body.discord || null,
-      github: body.github || null,
-      locked_wallets: body.locked_wallets || null,
-      wallet_address: body.wallet_address,
-      amount: body.amount,
-      currency: body.currency,
-      txhash: body.txhash,
-      affiliate_uuid: body.affiliate_uuid || null,
-      submission_timestamp: new Date().toISOString(),
-      status: 'pending', // pending, processing, completed, rejected
-    };
+    // Forward entire form data to backend (includes files)
+    const backendForm = new FormData();
+    for (const [key, value] of formData.entries()) {
+      backendForm.append(key, value as any);
+    }
+    backendForm.set('submission_timestamp', new Date().toISOString());
+    backendForm.set('status', 'pending');
 
-    console.log('Submitting enhanced token info:', payload);
+    console.log('Submitting enhanced token info for:', token_address);
 
     // Send to backend API
     const response = await axios.post(
       getServerApiUrl('token-info/submit'),
-      payload
+      backendForm,
+      { headers: { 'Content-Type': 'multipart/form-data' } }
     );
 
     console.log('Backend response:', response.data);

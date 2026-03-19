@@ -3,8 +3,10 @@ import axios from "axios";
 import { Ticker } from "../interface/TickerInterface";
 import { getFallbackAvatar } from "./getTickerImage";
 
-// Direct backend API configuration from your guide
-const BACKEND_API_BASE = 'http://localhost:3001';
+// Route ALL data calls through the Next.js proxy so the server-side transform runs
+// and CORS is never an issue.  Direct backend base kept only for comment reference.
+// Backend base: http://localhost:3001 (used server-side in /api/market/* routes)
+const MARKET_PROXY_BASE = '/api/market';
 
 interface BackendToken {
   id: number;
@@ -138,11 +140,12 @@ const CG_PLATFORM_MAP: Record<string, string> = {
 };
 
 /**
- * Enrich tokens with real market data from CoinGecko (prices, volume, market cap, images)
- * and fall back to Guardis API for any field CoinGecko doesn't have.
+ * Enrich tokens with real market data from CoinGecko (prices, volume, market cap, images).
+ * DexScreener is used as primary source in API routes.
  *
  * CoinGecko  → price, volume 24h, market cap, price change 24h, image
- * Guardis    → real-time order book / OHLC candles (handled separately in chart routes)
+ * DexScreener → real-time pair data (handled in API routes)
+ * Internal charts → OHLC candles via /api/charts routes
  */
 const enrichWithCoinGecko = async (tokens: Ticker[]): Promise<Ticker[]> => {
   if (tokens.length === 0) {
@@ -236,48 +239,8 @@ const enrichWithCoinGecko = async (tokens: Ticker[]): Promise<Ticker[]> => {
         // Continue with next batch instead of breaking
       }
     }
-
-    // Fetch CoinGecko images via /coins/list/new or per-token contract lookup for visible tokens
-    // For images, try Guardis token data endpoint first, then CoinGecko contract lookup
-    const GUARDIS_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.guardis.finance';
-    for (const token of platformTokens) {
-      if (!token.token_address) continue;
-      const addr = token.token_address.toLowerCase();
-      const existing = enrichmentMap.get(addr);
-
-      // Try Guardis token info for the image (they index token metadata)
-      try {
-        const guardisRes = await axios.get(
-          `${GUARDIS_BASE}/tokens/${platform}/${token.token_address}`,
-          { timeout: 5000, headers: { Accept: 'application/json' } }
-        );
-        const img =
-          guardisRes.data?.imageUrl ||
-          guardisRes.data?.logoUrl ||
-          guardisRes.data?.logo ||
-          guardisRes.data?.image ||
-          guardisRes.data?.info?.imageUrl;
-        if (img) {
-          enrichmentMap.set(addr, { ...(existing || {}), imageUrl: img });
-          continue;
-        }
-      } catch { /* Guardis doesn't have this token — fall through to CoinGecko */ }
-
-      // Fall back to CoinGecko contract lookup for image
-      try {
-        const cgRes = await axios.get(
-          `${CG_BASE}/coins/${platform}/contract/${token.token_address}`,
-          { timeout: 6000, headers: CG_HEADERS }
-        );
-        const img =
-          cgRes.data?.image?.large ||
-          cgRes.data?.image?.small ||
-          cgRes.data?.image?.thumb;
-        if (img) {
-          enrichmentMap.set(addr, { ...(existing || {}), imageUrl: img });
-        }
-      } catch { /* no image available */ }
-    }
+    // Note: per-token image lookup removed — images come from backend logoUrl fields
+    // and the batch price call above already covers price/volume/mcap enrichment.
   }
 
   return tokens.map(token => {
@@ -317,80 +280,51 @@ const enrichWithCoinGecko = async (tokens: Ticker[]): Promise<Ticker[]> => {
   });
 };
 
-// Fetch tokens by category from your backend
-const fetchBackendTokens = async (category?: string, size: number = 100): Promise<Ticker[]> => {
+// Map frontend category keys to backend-expected casing
+const CATEGORY_MAP: Record<string, string> = {
+  ai: 'AI',
+  meme: 'Meme',
+  gamefi: 'GameFi',
+  blockchain: 'Blockchain',
+  utility: 'Utility',
+};
+
+// Market segments that map to their own proxy path
+const MARKET_SEGMENTS = new Set(['all', 'trending', 'gainers', 'losers', 'new']);
+
+/**
+ * Fetch tokens through the Next.js /api/market/* proxy.
+ * The proxy handles the backend transform, so we receive Ticker objects directly.
+ */
+const fetchBackendTokens = async (category?: string, limit: number = 100): Promise<Ticker[]> => {
   try {
-    let url = `${BACKEND_API_BASE}/token-listings`;
-    const params = new URLSearchParams();
-    
-    // Map frontend categories to backend categories (case-sensitive)
-    if (category && category !== 'all' && category !== 'trending' && category !== 'top' && category !== 'new') {
-      const categoryMap: { [key: string]: string } = {
-        'ai': 'AI',
-        'meme': 'Meme', 
-        'gamefi': 'GameFi',
-        'blockchain': 'Blockchain',
-        'utility': 'Utility'
-      };
-      
-      const backendCategory = categoryMap[category.toLowerCase()];
-      if (backendCategory) {
-        params.append('category', backendCategory);
-      }
-    }
-    
-    params.append('size', size.toString());
-    
-    if (params.toString()) {
-      url += '?' + params.toString();
-    }
-    
-    console.log(`🔍 [Backend] Fetching ${category || 'all'} tokens from:`, url);
-    
-    const response = await axios.get<BackendResponse>(url, {
-      timeout: 10000, // 10 second timeout
-      headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json'
-      }
-    });
-    
-    console.log(`📡 [Backend] Response status:`, response.status, response.statusText);
-    
-    if (!response.data?.data || !Array.isArray(response.data.data)) {
-      console.warn('⚠️ [Backend] Invalid response format:', response.data);
+    const lower = (category || 'all').toLowerCase();
+    // Decide whether this is a market segment path or a token category filter
+    const segment = MARKET_SEGMENTS.has(lower) ? lower : 'all';
+    const tokenCategory = !MARKET_SEGMENTS.has(lower) ? CATEGORY_MAP[lower] : undefined;
+
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (tokenCategory) params.set('category', tokenCategory);
+
+    const url = `${MARKET_PROXY_BASE}/${segment}?${params}`;
+    console.log(`🔍 [Backend] Fetching ${category || 'all'} tokens via proxy:`, url);
+
+    const response = await axios.get(url, { timeout: 15000 });
+
+    // Proxy returns { success, data: Ticker[], total, ... }
+    const list: Ticker[] = response.data?.data ?? [];
+    if (!Array.isArray(list)) {
+      console.warn('⚠️ [Backend] Unexpected proxy response:', response.data);
       return [];
     }
-    
-    const transformedTokens = response.data.data.map(transformBackendToken);
-    
-    // Enrich with CoinGecko (prices, volumes, images) — Guardis used for order book / OHLC in chart routes
-    console.log(`🔄 [Backend] Enriching ${transformedTokens.length} tokens with CoinGecko market data...`);
-    const enrichedTokens = await enrichWithCoinGecko(transformedTokens);
-    console.log(`✅ [Backend] ${category || 'all'}: ${enrichedTokens.length} tokens loaded & enriched`);
-    
-    return enrichedTokens;
-    
+
+    console.log(`✅ [Backend] ${category || 'all'}: ${list.length} tokens loaded`);
+    return list;
   } catch (error: any) {
-    const errorDetails: any = {
-      message: error.message || 'Unknown error',
-      errorType: error.name || 'Error',
-    };
-    
-    if (error.response) {
-      errorDetails.status = error.response.status;
-      errorDetails.statusText = error.response.statusText;
-      errorDetails.data = error.response.data;
-    } else if (error.request) {
-      errorDetails.type = 'No response received';
-    }
-    
-    if (error.config?.url) errorDetails.url = error.config.url;
-    if (error.code) errorDetails.code = error.code;
-    
-    console.warn(`⚠️ [Backend] Error fetching ${category || 'all'} tokens:`, errorDetails);
-    
-    // Return empty array on error instead of throwing
+    const details: any = { message: error.message };
+    if (error.response) { details.status = error.response.status; details.data = error.response.data; }
+    if (error.code) details.code = error.code;
+    console.warn(`⚠️ [Backend] Error fetching ${category || 'all'} tokens:`, details);
     return [];
   }
 };
@@ -406,47 +340,46 @@ export const useBackendTokens = (category?: string) => {
   });
 };
 
-// Hook to fetch all categories with counts
+// Hook to fetch global market stats (total pairs, by-chain breakdown)
+// Uses GET /api/market/stats → backend GET /api/market/stats
 export const useBackendTokenStats = () => {
-  const categories = ['AI', 'Meme', 'GameFi', 'Blockchain', 'Utility'];
-  
   return useQuery({
     queryKey: ['backend-token-stats'],
     queryFn: async () => {
-      const stats: { [key: string]: number } = {};
-      let total = 0;
-      
-      for (const category of categories) {
-        try {
-          const response = await axios.get<BackendResponse>(
-            `${BACKEND_API_BASE}/token-listings?category=${category}&size=1`
-          );
-          const count = response.data?.meta?.totalItems || 0;
-          stats[category.toLowerCase()] = count;
-          total += count;
-        } catch (error: any) {
-          console.warn(`⚠️ [Backend] Error fetching ${category} count:`, error.message || error);
-          stats[category.toLowerCase()] = 0;
-        }
+      try {
+        const response = await axios.get('/api/market/stats', { timeout: 8000 });
+        // Response: { success, data: { totalPairs, livePairs, pendingPairs, byChain } }
+        const data = response.data?.data ?? response.data ?? {};
+        const total: number =
+          data.totalPairs ??
+          data.total_pairs ??
+          data.livePairs ??
+          data.total ??
+          0;
+        const byChain: Record<string, number> = data.byChain ?? data.by_chain ?? {};
+        const categories: Record<string, number> = {}; // per-category counts not in stats endpoint
+        return { categories, total, byChain };
+      } catch (error: any) {
+        console.warn('⚠️ [Backend] Error fetching market stats:', error.message);
+        return { categories: {}, total: 0, byChain: {} };
       }
-      
-      return { categories: stats, total };
     },
-    staleTime: 10 * 60 * 1000, // 10 minutes
-    refetchOnWindowFocus: false
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
   });
 };
 
-// Test function to verify backend connection
+// Test function to verify backend connection (uses Next.js proxy)
 export const testBackendConnection = async (): Promise<{ success: boolean; message: string }> => {
   try {
     console.log('🧪 Testing backend connection...');
-    const response = await axios.get(`${BACKEND_API_BASE}/token-listings?category=AI&size=1`);
-    
-    if (response.data?.data && Array.isArray(response.data.data)) {
+    const response = await axios.get('/api/market/stats');
+
+    if (response.data?.success || response.data?.data) {
+      const total = response.data?.data?.totalPairs ?? response.data?.data?.livePairs ?? '?';
       return {
         success: true,
-        message: `✅ Backend connected! Found ${response.data.meta.totalItems} AI tokens`
+        message: `✅ Backend connected! ${total} total pairs indexed`
       };
     } else {
       return {

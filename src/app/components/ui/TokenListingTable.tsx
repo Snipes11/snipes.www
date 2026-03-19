@@ -196,8 +196,8 @@ export default function TokenListingTable({
 
   if (loading) {
     return (
-      <Card style={{ backgroundColor: '#1C1C22' }} className="p-4 rounded-lg w-full border border-gray-700 mt-2" placeholder="" onPointerEnterCapture={undefined} onPointerLeaveCapture={undefined} onResize={undefined} onResizeCapture={undefined}>
-        <Typography variant="h6" className="text-white mb-4" placeholder="" onPointerEnterCapture={undefined} onPointerLeaveCapture={undefined} onResize={undefined} onResizeCapture={undefined}>{title}</Typography>
+      <Card style={{ backgroundColor: '#1C1C22' }} className="p-4 rounded-lg w-full border border-gray-700 mt-2">
+        <Typography variant="h6" className="text-white mb-4">{title}</Typography>
         <div className="text-center py-8 text-gray-400">Loading...</div>
       </Card>
     );
@@ -205,8 +205,8 @@ export default function TokenListingTable({
   
   if (error) {
     return (
-      <Card style={{ backgroundColor: '#1C1C22' }} className="p-4 rounded-lg w-full border border-gray-700 mt-2" placeholder="" onPointerEnterCapture={undefined} onPointerLeaveCapture={undefined} onResize={undefined} onResizeCapture={undefined}>
-        <Typography variant="h6" className="text-white mb-4" placeholder="" onPointerEnterCapture={undefined} onPointerLeaveCapture={undefined} onResize={undefined} onResizeCapture={undefined}>{title}</Typography>
+      <Card style={{ backgroundColor: '#1C1C22' }} className="p-4 rounded-lg w-full border border-gray-700 mt-2">
+        <Typography variant="h6" className="text-white mb-4">{title}</Typography>
         <div className="text-center py-8 text-gray-400">Error: {error}</div>
       </Card>
     );
@@ -214,16 +214,16 @@ export default function TokenListingTable({
 
   if (!listings || listings.length === 0) {
     return (
-      <Card style={{ backgroundColor: '#1C1C22' }} className="p-4 rounded-lg w-full border border-gray-700 mt-2" placeholder="" onPointerEnterCapture={undefined} onPointerLeaveCapture={undefined} onResize={undefined} onResizeCapture={undefined}>
-        <Typography variant="h6" className="text-white mb-4" placeholder="" onPointerEnterCapture={undefined} onPointerLeaveCapture={undefined} onResize={undefined} onResizeCapture={undefined}>{title}</Typography>
+      <Card style={{ backgroundColor: '#1C1C22' }} className="p-4 rounded-lg w-full border border-gray-700 mt-2">
+        <Typography variant="h6" className="text-white mb-4">{title}</Typography>
         <div className="text-center py-8 text-gray-400">No new listings yet</div>
       </Card>
     );
   }
 
   return (
-    <Card style={{ backgroundColor: '#1C1C22' }} className="p-4 rounded-lg w-full border border-gray-700 mt-2" placeholder="" onPointerEnterCapture={undefined} onPointerLeaveCapture={undefined} onResize={undefined} onResizeCapture={undefined}>
-      <Typography variant="h6" className="text-white mb-4" placeholder="" onPointerEnterCapture={undefined} onPointerLeaveCapture={undefined} onResize={undefined} onResizeCapture={undefined}>{title}</Typography>
+    <Card style={{ backgroundColor: '#1C1C22' }} className="p-4 rounded-lg w-full border border-gray-700 mt-2">
+      <Typography variant="h6" className="text-white mb-4">{title}</Typography>
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm">

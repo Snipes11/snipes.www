@@ -283,11 +283,11 @@ export default function NewTokenCard({
             size="sm"
             onClick={handleBoostClick}
             className="flex items-center space-x-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg transition-colors"
-            placeholder=""
-            onPointerEnterCapture={undefined}
-            onPointerLeaveCapture={undefined}
-            onResize={undefined}
-            onResizeCapture={undefined}
+           
+           
+           
+           
+           
           >
             <FaRocket size={12} />
             <span>Boost</span>
@@ -300,11 +300,11 @@ export default function NewTokenCard({
             variant="outlined"
             onClick={handleDetailsClick}
             className="flex items-center space-x-1 border-gray-600 text-gray-300 hover:bg-gray-700 px-3 py-2 rounded-lg transition-colors"
-            placeholder=""
-            onPointerEnterCapture={undefined}
-            onPointerLeaveCapture={undefined}
-            onResize={undefined}
-            onResizeCapture={undefined}
+           
+           
+           
+           
+           
           >
             <FaInfoCircle size={12} />
             <span>Details</span>
@@ -320,11 +320,11 @@ export default function NewTokenCard({
             openExternalLink(explorerUrl);
           }}
           className="flex items-center space-x-1 text-gray-400 hover:text-gray-300 px-2 py-2 rounded-lg transition-colors"
-          placeholder=""
-          onPointerEnterCapture={undefined}
-          onPointerLeaveCapture={undefined}
-          onResize={undefined}
-          onResizeCapture={undefined}
+         
+         
+         
+         
+         
         >
           <FaExternalLinkAlt size={12} />
           <span>Explorer</span>
