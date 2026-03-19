@@ -271,7 +271,15 @@ function transformStreamerToken(token: any, index: number): Ticker {
       socials: token.socials ?? [],
       websites: token.websites ?? [],
     },
-    category: (token.category ?? "").toLowerCase(),
+    category: (
+      token.category ??
+      token.tokenCategory ??
+      token.token_category ??
+      (Array.isArray(token.tags) ? token.tags[0] : token.tags) ??
+      token.type ??
+      token.label ??
+      ""
+    ).toLowerCase(),
     created_at: token.createdAt ?? token.created_at ?? pairCreatedAt ?? new Date().toISOString(),
     updated_at: token.updatedAt ?? token.updated_at ?? new Date().toISOString(),
     pair_created_at: pairCreatedAt,
@@ -452,13 +460,48 @@ export async function GET(
   }
 
   // 2. Fallback to token-listings (search has no listings fallback)
-  if (raw.length === 0 && marketCat !== "search") {
+  //    Also fallback when tokenCategory was requested but active-tickers returned
+  //    no category-tagged tokens (production backend may ignore the category param).
+  // Debug: log sample raw token fields so production Vercel logs show what the backend returns
+  if (raw.length > 0 && tokenCategory) {
+    const s = raw[0];
+    console.log(
+      `[DEBUG market/${marketCat}] raw[0] keys: ${Object.keys(s).join(", ")}\n` +
+      `[DEBUG market/${marketCat}] category-fields → category=${s.category}, tokenCategory=${s.tokenCategory}, token_category=${s.token_category}, type=${s.type}, label=${s.label}, tags=${JSON.stringify(s.tags)}`
+    );
+  }
+
+  const needsCategoryFallback = (() => {
+    if (!tokenCategory || raw.length === 0) return raw.length === 0 && marketCat !== "search";
+    const tc = tokenCategory.toLowerCase();
+    const hasTagged = raw.some(t => {
+      const cat = (
+        t.category ??
+        t.tokenCategory ??
+        t.token_category ??
+        (Array.isArray(t.tags) ? t.tags[0] : t.tags) ??
+        t.type ??
+        t.label ??
+        ""
+      ).toLowerCase();
+      return cat === tc;
+    });
+    return !hasTagged;
+  })();
+
+  if (needsCategoryFallback && marketCat !== "search") {
     try {
-      raw = await fetchFromListings(marketCat, chain, limit, offset, tokenCategory, q, search);
-      source = "listings";
+      const listingsData = await fetchFromListings(marketCat, chain, limit, offset, tokenCategory, q, search);
+      if (listingsData.length > 0) {
+        raw = listingsData;
+        source = "listings";
+      }
     } catch (listingErr: any) {
-      console.error(`❌ Listing fallback also failed: ${listingErr.message}`);
-      return NextResponse.json({ success: true, data: [], source: "none", total: 0 });
+      if (raw.length === 0) {
+        console.error(`❌ Listing fallback also failed: ${listingErr.message}`);
+        return NextResponse.json({ success: true, data: [], source: "none", total: 0 });
+      }
+      console.warn(`⚠️ Listing fallback failed (using active-tickers result): ${listingErr.message}`);
     }
   }
 
@@ -472,13 +515,38 @@ export async function GET(
     // Continue with unenriched data
   }
 
-  // 4. Client-side token category filter as last-resort fallback
-  //    (only applied if backend didn't already filter and tokenCategory was requested)
+  // 4. Client-side token category filter
   if (tokenCategory && tickers.length > 0) {
     const tc = tokenCategory.toLowerCase();
-    const catFiltered = tickers.filter((t) => t.category?.toLowerCase() === tc);
-    // Only apply if we got matches; otherwise trust unfiltered backend result
-    if (catFiltered.length > 0) tickers = catFiltered;
+    const catFiltered = tickers.filter((t) => {
+      const cat = (
+        t.category ??
+        (t as any).tokenCategory ??
+        (t as any).token_category ??
+        ""
+      ).toLowerCase();
+      return cat === tc;
+    });
+
+    if (catFiltered.length > 0) {
+      // Category field present in response — apply precise client-side filter
+      tickers = catFiltered;
+      console.log(`✅ [market/${marketCat}] Category filter '${tc}': ${catFiltered.length}/${tickers.length} tokens`);
+    } else if (source === "listings") {
+      // We queried token-listings with ?category=tokenCategory — trust the endpoint
+      // filtered correctly even if individual tokens don't carry a category field.
+      console.log(
+        `ℹ️ [market/${marketCat}] Category '${tc}': trusting listings endpoint (${tickers.length} tokens, no category field in response)`
+      );
+      // tickers stays as-is
+    } else {
+      // active-tickers returned data but 0 category matches and listings also failed.
+      // Return empty rather than showing all tokens as if they belong to category '${tc}'.
+      console.warn(
+        `⚠️ [market/${marketCat}] Category '${tc}' matched 0 tokens from ${source} — backend may not populate the category field. Returning empty to avoid mixing categories.`
+      );
+      tickers = [];
+    }
   }
 
   // Compute stats (now with enriched data)

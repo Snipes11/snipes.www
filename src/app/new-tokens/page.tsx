@@ -206,7 +206,7 @@ export default function NewTokenDiscoveryPage() {
     <div className="flex items-center justify-between p-3 bg-black/20 rounded-lg hover:bg-black/30 transition-colors cursor-pointer">
       <div className="flex items-center space-x-3">
         <Avatar
-          src={token.logo || getTickerImage(token.symbol)}
+          src={token.logo || getTickerImage(token)}
           alt={token.symbol}
           size="xs"
           className="border border-gray-400/30"
@@ -550,7 +550,7 @@ export default function NewTokenDiscoveryPage() {
                         <div className="flex items-center justify-between">
                           <div className="flex items-center space-x-3 flex-1 min-w-0">
                             <Avatar
-                              src={getTickerImage(ticker.symbol)}
+                              src={getTickerImage(ticker)}
                               alt={ticker.symbol}
                               size="sm"
                               className="border border-gray-600 flex-shrink-0"
@@ -588,7 +588,7 @@ export default function NewTokenDiscoveryPage() {
                       <div className="hidden md:grid grid-cols-6 gap-4 p-4">
                         <div className="flex items-center space-x-3">
                           <Avatar
-                            src={getTickerImage(ticker.symbol)}
+                            src={getTickerImage(ticker)}
                             alt={ticker.symbol}
                             size="sm"
                             className="border border-gray-600"

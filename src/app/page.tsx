@@ -921,7 +921,9 @@ function App() {
             const mcapPct = Math.abs(mcapChange).toFixed(2);
 
             return (
-              <div className="bg-secondary/30 border border-theme/20 rounded-2xl p-6 lg:p-8">
+              <>
+              {/* Desktop Market Overview */}
+              <div className="hidden md:block bg-secondary/30 border border-theme/20 rounded-2xl p-6 lg:p-8">
                 <div className="flex flex-col lg:flex-row lg:items-start gap-0">
 
                   {/* Total Market Cap */}
@@ -992,6 +994,33 @@ function App() {
 
                 </div>
               </div>
+
+              {/* Mobile Market Overview - CoinGecko style compact stats */}
+              <div className="md:hidden grid grid-cols-2 gap-3">
+                <div className="bg-secondary/40 rounded-xl p-3 border border-theme/20">
+                  <p className="text-gray-400 text-xs mb-1">Global Market Cap</p>
+                  {!globalMarketData ? (
+                    <div className="h-6 w-24 bg-tertiary/50 rounded animate-pulse" />
+                  ) : (
+                    <p className="text-white text-xl font-bold leading-tight">${formatLargeNumber(liveMarketStats.totalMarketCap)}</p>
+                  )}
+                  <span className={`text-xs font-semibold ${mcapIsDown ? 'text-red-400' : 'text-green-400'}`}>
+                    {mcapIsDown ? `▼ ${mcapPct}%` : `▲ +${mcapPct}%`}
+                  </span>
+                </div>
+                <div className="bg-secondary/40 rounded-xl p-3 border border-theme/20">
+                  <p className="text-gray-400 text-xs mb-1">24H Volume</p>
+                  {!globalMarketData ? (
+                    <div className="h-6 w-20 bg-tertiary/50 rounded animate-pulse" />
+                  ) : (
+                    <p className="text-white text-xl font-bold leading-tight">${formatLargeNumber(liveMarketStats.tradingVolume24h)}</p>
+                  )}
+                  <span className={`text-xs font-semibold ${mcapIsDown ? 'text-red-400' : 'text-green-400'}`}>
+                    {mcapIsDown ? `▼ ${mcapPct}%` : `▲ +${mcapPct}%`}
+                  </span>
+                </div>
+              </div>
+              </>
             );
           })()}
         </section>
@@ -1055,55 +1084,118 @@ function App() {
           </div>
         </section>
 
-        {/* Categories - Mobile View */}
-        <section className="md:hidden space-y-4 px-1">
-          <div>
-            <h2 className="text-xl font-bold text-white mb-1">Popular Categories</h2>
-            <p className="text-secondary text-sm">Explore trending crypto categories</p>
-          </div>
-          
-          <div className="space-y-3">
-            {Object.entries(CATEGORIES).map(([key, category]) => {
-              const categoryTokens = CATEGORY_TOKENS[key] || [];
-              const tokenCount = categoryTokens.length;
-              
-              return (
-                <div 
-                  key={key}
-                  className={`relative rounded-xl overflow-hidden border ${category.borderColor} bg-gradient-to-br ${category.bgColor} p-4 cursor-pointer hover:scale-[1.02] transition-transform`}
-                  onClick={() => {
-                    setActiveCategory(category.categoryKey.toLowerCase());
-                    document.getElementById('market-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }}
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <div className={`${category.iconBg} p-2 rounded-lg`}>
-                        <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                        </svg>
-                      </div>
-                      <div>
-                        <h3 className="text-white font-bold text-lg">{category.title}</h3>
-                        <p className="text-white/70 text-xs">{tokenCount} tokens</p>
-                      </div>
-                    </div>
-                    <svg className="w-5 h-5 text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
-                  </div>
-                  <p className={`${category.textColor} text-xs leading-relaxed`}>
-                    {category.description}
-                  </p>
-                </div>
-              );
-            })}
+        {/* Mobile Category Tabs - CoinGecko style horizontal tab bar */}
+        <section className="md:hidden -mx-6 px-0">
+          <div className="flex overflow-x-auto scrollbar-hide border-b border-theme/20">
+            {[
+              { id: "all", label: "Cryptocurrency" },
+              { id: "trending", label: "Trending" },
+              { id: "gainers", label: "Gainers" },
+              { id: "new", label: "New" },
+              { id: "ai", label: "AI" },
+              { id: "meme", label: "Meme" },
+              { id: "gamefi", label: "GameFi" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => {
+                  setActiveCategory(tab.id);
+                  document.getElementById('market-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className={`flex-shrink-0 px-4 py-3 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${
+                  activeCategory === tab.id
+                    ? "border-tickerGreen text-white"
+                    : "border-transparent text-gray-500 hover:text-gray-300"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         </section>
 
         {/* Market Table */}
         <section id="market-table" className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          {/* Mobile Filter Bar - simplified */}
+          <div className="md:hidden flex items-center gap-2 overflow-x-auto scrollbar-hide pb-1">
+            <div className="relative flex-shrink-0">
+              <button
+                onClick={() => setShowNetworkDropdown(prev => !prev)}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary/60 rounded-lg border border-theme/50 text-white text-xs font-medium"
+              >
+                {selectedNetwork === 'all' ? 'All Networks' : selectedNetwork.charAt(0).toUpperCase() + selectedNetwork.slice(1)}
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              {showNetworkDropdown && (
+                <div className="absolute top-full left-0 mt-1 z-50 bg-secondary border border-theme rounded-xl shadow-2xl p-2 min-w-[150px]">
+                  {[
+                    { key: 'all', label: 'All Networks', src: null },
+                    { key: 'ethereum', label: 'Ethereum', src: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png' },
+                    { key: 'bsc', label: 'BNB Chain', src: 'https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png' },
+                    { key: 'solana', label: 'Solana', src: 'https://assets.coingecko.com/coins/images/4128/small/solana.png' },
+                    { key: 'base', label: 'Base', src: 'https://icons.llamao.fi/icons/chains/rsz_base.jpg' },
+                  ].map(({ key, label, src }) => (
+                    <button
+                      key={key}
+                      onClick={() => { setSelectedNetwork(key); setShowNetworkDropdown(false); }}
+                      className={`flex items-center gap-2 w-full text-left px-3 py-2 rounded-lg text-xs transition-all ${
+                        selectedNetwork === key ? 'bg-blue-600 text-white' : 'text-secondary hover:bg-tertiary'
+                      }`}
+                    >
+                      {src && <img src={src} alt={label} className="w-4 h-4 rounded-full" />}
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="relative flex-shrink-0">
+              <button
+                onClick={() => setShowVolumeDropdown(prev => !prev)}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary/60 rounded-lg border border-theme/50 text-white text-xs font-medium"
+              >
+                {volumeFilter === 'any' ? 'Volume' : `>${volumeFilter.toUpperCase()}`}
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              {showVolumeDropdown && (
+                <div className="absolute top-full left-0 mt-1 z-50 bg-secondary border border-theme rounded-xl shadow-2xl p-2 min-w-[120px]">
+                  {[
+                    { value: "any", label: "Any" },
+                    { value: "1k", label: ">$1K" },
+                    { value: "10k", label: ">$10K" },
+                    { value: "100k", label: ">$100K" },
+                    { value: "1m", label: ">$1M" },
+                  ].map(({ value, label }) => (
+                    <button
+                      key={value}
+                      onClick={() => { setVolumeFilter(value); setShowVolumeDropdown(false); }}
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-all ${
+                        volumeFilter === value ? 'bg-blue-600 text-white' : 'text-secondary hover:bg-tertiary hover:text-white'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button
+              onClick={() => setShowFilterPanel(true)}
+              className="flex-shrink-0 ml-auto flex items-center gap-1.5 px-3 py-1.5 bg-secondary/60 rounded-lg border border-theme/50 text-white text-xs font-medium"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+              </svg>
+              Customize
+            </button>
+          </div>
+
+          {/* Desktop Filter Bar */}
+          <div className="hidden md:flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
               {/* Network Filter */}
               <div className="relative">
@@ -1280,6 +1372,15 @@ function App() {
                   <div className="text-right">Price (24h)</div>
                   <div className="text-right">Actions</div>
                 </div>
+
+                {/* Table Header - Mobile (CoinGecko style) */}
+                <div className="md:hidden grid grid-cols-[28px_1fr_80px_56px_60px] gap-1 px-3 py-2 bg-secondary/50 border-b border-theme/20 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  <div className="text-center">#</div>
+                  <div>Coin</div>
+                  <div className="text-right">Price</div>
+                  <div className="text-right">24H</div>
+                  <div className="text-right">Mkt Cap</div>
+                </div>
                 
                 {/* Table Body */}
                 <div className="divide-y divide-gray-700/30">
@@ -1453,125 +1554,53 @@ function App() {
                         </div>
                       </div>
                       
-                      {/* Mobile View - Card Layout with All Stats Visible */}
-                      <div className="md:hidden p-3 border-b border-theme/10">
-                        <div className="bg-secondary/40 rounded-lg p-3 space-y-3">
-                          {/* Header: Token + Favorite */}
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center space-x-2">
-                              <Avatar
-                                src={ticker.info?.imageUrl || getTickerImage(ticker)}
-                                alt={ticker.symbol || ticker.base_token?.symbol || 'Token'}
-                                size="sm"
-                                className="border border-theme w-10 h-10"
-                                onError={(e) => {
-                                  const target = e.target as HTMLImageElement;
-                                  const symbol = ticker.symbol || ticker.base_token?.symbol || 'Token';
-                                  target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(symbol)}&background=random&color=fff&size=128`;
-                                }}
-                              />
-                              <div>
-                                <div className="text-white font-bold text-base">
-                                  {ticker.symbol || ticker.base_token?.symbol || 'N/A'}
-                                </div>
-                                <div className="text-secondary text-xs">
-                                  {ticker.base_token?.name || 'Unknown Token'}
-                                </div>
-                              </div>
+                      
+                      {/* Mobile View - Compact Row (CoinGecko style) */}
+                      <div
+                        className="md:hidden grid grid-cols-[28px_1fr_80px_56px_60px] gap-1 items-center px-3 py-2.5 border-b border-theme/10 hover:bg-white/5 active:bg-white/10 cursor-pointer"
+                        onClick={() => {
+                          if (ticker.pair_address && ticker.chain_id) {
+                            window.location.href = `/ticker/pair/${ticker.chain_id}/${ticker.pair_address}`;
+                          } else if (ticker.id || ticker.id === 0) {
+                            window.location.href = `/ticker/listing/${ticker.id}`;
+                          }
+                        }}
+                      >
+                        {/* Rank */}
+                        <div className="text-center text-xs text-gray-500">{index + 1}</div>
+                        {/* Logo + Symbol */}
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Avatar
+                            src={ticker.info?.imageUrl || getTickerImage(ticker)}
+                            alt={ticker.symbol || ticker.base_token?.symbol || 'Token'}
+                            size="sm"
+                            className="border border-theme/30 w-8 h-8 flex-shrink-0"
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              const symbol = ticker.symbol || ticker.base_token?.symbol || 'Token';
+                              target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(symbol)}&background=random&color=fff&size=64`;
+                            }}
+                          />
+                          <div className="min-w-0">
+                            <div className="text-white font-bold text-sm leading-tight truncate">
+                              {ticker.symbol || ticker.base_token?.symbol || 'N/A'}
                             </div>
-                            <button
-                              className={`transition-colors ${isFavorite(ticker) ? 'text-yellow-400' : 'text-muted hover:text-yellow-400'}`}
-                              onClick={(e) => { e.stopPropagation(); toggleFav(ticker); }}
-                            >
-                              <svg className="w-5 h-5" fill={isFavorite(ticker) ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-                              </svg>
-                            </button>
-                          </div>
-
-                          {/* Price & Change */}
-                          <div className="flex items-center justify-between py-2 border-y border-theme/10">
-                            <div>
-                              <div className="text-xs text-secondary mb-1">Price</div>
-                              <div className="text-white font-bold text-lg">
-                                {formatPrice(ticker.price_usd || '0')}
-                              </div>
-                            </div>
-                            <div className="text-right">
-                              <div className="text-xs text-secondary mb-1">24h Change</div>
-                              <div className={`text-base font-bold ${getChangeColor(ticker.price_change?.h24 || 0)}`}>
-                                {formatPercentage(ticker.price_change?.h24 || 0)}
-                              </div>
+                            <div className="text-gray-500 text-xs leading-tight truncate">
+                              {ticker.base_token?.name || ticker.symbol || ''}
                             </div>
                           </div>
-
-                          {/* Stats Grid */}
-                          <div className="grid grid-cols-2 gap-3">
-                            <div>
-                              <div className="text-xs text-secondary mb-1">Volume (24h)</div>
-                              <div className="text-white font-semibold text-sm">
-                                {ticker.volume?.h24 != null ? formatMarketCap(ticker.volume.h24) : 'N/A'}
-                              </div>
-                            </div>
-                            <div>
-                              <div className="text-xs text-secondary mb-1">Market Cap</div>
-                              <div className="text-white font-semibold text-sm">
-                                {formatMarketCap(parseFloat(ticker.market_cap || '0'))}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Trend Chart */}
-                          <div>
-                            <div className="text-xs text-secondary mb-2">Trend (7d)</div>
-                            <div className="w-full h-12 bg-tertiary/20 rounded">
-                              <MiniSparkline change={ticker.price_change?.h24 || 0} ticker={ticker} />
-                            </div>
-                          </div>
-
-                          {/* Action Buttons */}
-                          <div className="grid grid-cols-3 gap-2 pt-2">
-                            <button
-                              className="flex flex-col items-center justify-center gap-1 px-3 py-2 bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 text-xs font-medium rounded-lg transition-colors border border-blue-600/30"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (ticker.pair_address && ticker.chain_id) {
-                                  window.location.href = `/ticker/pair/${ticker.chain_id}/${ticker.pair_address}`;
-                                } else if (ticker.id || ticker.id === 0) {
-                                  window.location.href = `/ticker/listing/${ticker.id}`;
-                                }
-                              }}
-                            >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                              </svg>
-                              View
-                            </button>
-                            <button
-                              className="flex flex-col items-center justify-center gap-1 px-3 py-2 bg-green-600/20 hover:bg-green-600/40 text-green-400 text-xs font-medium rounded-lg transition-colors border border-green-600/30"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                window.open(getDexSwapUrl(ticker), '_blank', 'noopener,noreferrer');
-                              }}
-                            >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                              </svg>
-                              Swap
-                            </button>
-                            <button
-                              className="flex flex-col items-center justify-center gap-1 px-3 py-2 bg-tickerGreen/20 hover:bg-tickerGreen/40 text-tickerGreen text-xs font-medium rounded-lg transition-colors border border-tickerGreen/30"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                router.push("/pay/trending");
-                              }}
-                            >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                              </svg>
-                              Boost
-                            </button>
-                          </div>
+                        </div>
+                        {/* Price */}
+                        <div className="text-right text-white text-xs font-semibold leading-tight">
+                          {formatPrice(ticker.price_usd || '0')}
+                        </div>
+                        {/* 24H Change */}
+                        <div className={`text-right text-xs font-bold leading-tight ${getChangeColor(ticker.price_change?.h24 || 0)}`}>
+                          {formatPercentage(ticker.price_change?.h24 || 0)}
+                        </div>
+                        {/* Market Cap */}
+                        <div className="text-right text-xs text-gray-400 leading-tight">
+                          {formatMarketCap(parseFloat(ticker.market_cap || '0'))}
                         </div>
                       </div>
                       </div>

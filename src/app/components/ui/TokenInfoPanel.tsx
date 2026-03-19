@@ -79,15 +79,39 @@ export default function TokenInfoPanel({
     : chainId === "bsc" ? "https://cryptologos.cc/logos/bnb-bnb-logo.svg?v=040"
     : "https://cdn.worldvectorlogo.com/logos/solana.svg";
 
+  const dexId = (pairDetails?.dex_id || "").toLowerCase();
+  const tokenAddress = base_token?.address || "";
+  const SOL_MINT = "So11111111111111111111111111111111111111112";
+
   const dexName =
     chainId === "solana"
-      ? (pairDetails?.dex_id === "pumpswap" ? "PumpSwap" : pairDetails?.dex_id === "raydium" ? "Raydium" : "Pump.fun")
+      ? dexId.includes("pumpswap") ? "PumpSwap"
+        : dexId.includes("raydium") ? "Raydium"
+        : dexId.includes("orca") ? "Orca"
+        : dexId.includes("jupiter") ? "Jupiter"
+        : dexId.includes("pump") ? "Pump.fun"
+        : "Raydium"
       : chainId === "bsc" ? "PancakeSwap" : "Uniswap";
 
-  const dexUrl =
-    chainId === "solana" ? `https://raydium.io/swap/?outputCurrency=${base_token?.address}`
-    : chainId === "bsc" ? `https://pancakeswap.finance/swap?outputCurrency=${base_token?.address}`
-    : `https://app.uniswap.org/swap?outputCurrency=${base_token?.address}`;
+  const dexUrl = (() => {
+    if (chainId === "solana") {
+      if (dexId.includes("pump") && !dexId.includes("pumpswap"))
+        return `https://pump.fun/${tokenAddress}`;
+      if (dexId.includes("orca"))
+        return `https://www.orca.so/?tokenIn=${SOL_MINT}&tokenOut=${tokenAddress}`;
+      if (dexId.includes("jupiter"))
+        return `https://jup.ag/swap/SOL-${tokenAddress}`;
+      // Raydium (default for Solana, including pumpswap which migrates to Raydium)
+      return `https://raydium.io/swap/?inputMint=${SOL_MINT}&outputMint=${tokenAddress}`;
+    }
+    if (chainId === "bsc")
+      return `https://pancakeswap.finance/swap?outputCurrency=${tokenAddress}`;
+    if (chainId === "base")
+      return `https://app.uniswap.org/swap?outputCurrency=${tokenAddress}&chain=base`;
+    if (chainId === "polygon")
+      return `https://app.uniswap.org/swap?outputCurrency=${tokenAddress}&chain=polygon`;
+    return `https://app.uniswap.org/swap?outputCurrency=${tokenAddress}&chain=ethereum`;
+  })();
 
   const formatAddress = (address: string) => {
     if (!address || address.length < 10) return address;

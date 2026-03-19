@@ -26,7 +26,7 @@ export const EnhancedTokenCard: React.FC<EnhancedTokenCardProps> = ({
   className = ''
 }) => {
   const trendingScore = calculateDisplayTrendingScore(token);
-  const logoUrl = token.info?.imageUrl || getTickerImage(token.symbol);
+  const logoUrl = getTickerImage(token);
   
   // Safely parse token data
   const priceUsd = parseFloat(token.price_usd || '0');
