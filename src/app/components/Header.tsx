@@ -11,6 +11,7 @@ import { FaWallet, FaSignOutAlt, FaUser, FaChevronDown } from "react-icons/fa";
 import { useEffect, useState, useRef } from "react";
 import LoginSecurityModal from "./LoginSecurityModal";
 import SignInModal from "./SignInModal";
+import MobileSearch from "./MobileSearch";
 
 export default function Header() {
   const router = useRouter();
@@ -21,6 +22,7 @@ export default function Header() {
   const [securityModalOpen, setSecurityModalOpen] = useState(false);
   const [signInModalOpen, setSignInModalOpen] = useState(false);
   const [walletDropdownOpen, setWalletDropdownOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -69,13 +71,23 @@ export default function Header() {
             </nav>
           </div>
 
-          {/* Search Bar */}
+          {/* Search Bar - Desktop */}
           <div className="hidden md:block flex-grow max-w-md mx-4">
             <Searchbar />
           </div>
 
-          {/* Right Section: Wallet + Hamburger */}
+          {/* Right Section: Search (Mobile) + Wallet + Hamburger */}
           <div className="flex items-center gap-3 ml-auto">
+            {/* Search Icon - Mobile */}
+            <button
+              onClick={() => setMobileSearchOpen(true)}
+              className="md:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-white/5 transition-colors"
+              title="Search"
+            >
+              <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </button>
             {/* Wallet Connection */}
             <div className="touch-manipulation order-1 relative" ref={dropdownRef}>
               {mounted && isConnected ? (
@@ -163,6 +175,9 @@ export default function Header() {
       {signInModalOpen && (
         <SignInModal onClose={() => setSignInModalOpen(false)} />
       )}
+
+      {/* Mobile Search Overlay */}
+      <MobileSearch open={mobileSearchOpen} onClose={() => setMobileSearchOpen(false)} />
     </header>
   );
 }

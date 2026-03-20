@@ -57,102 +57,99 @@ export default function TokenListingTable({
   const router = useRouter();
 
   // Fetch live data from CoinGecko for each token, using stored trading_data as fallback
-  // Guardis API is used for real-time order book & OHLC candles in dedicated chart routes.
+  // DexScreener is used for real-time price/volume data — works for any token with a DEX pair.
   useEffect(() => {
     if (!listings || listings.length === 0) return;
 
-    const CG_PLATFORM_MAP: Record<string, string> = {
-      ethereum: 'ethereum', eth: 'ethereum',
-      bsc: 'binance-smart-chain', bnb: 'binance-smart-chain',
-      solana: 'solana', sol: 'solana', base: 'base',
-    };
-    const CG_BASE = 'https://api.coingecko.com/api/v3';
-    const CG_HEADERS = { Accept: 'application/json', 'User-Agent': 'TickerBooster/1.0' };
+    const DEXSCREENER_BASE = 'https://api.dexscreener.com/latest/dex/tokens';
+    const CHUNK_SIZE = 30;
 
     const fetchLiveData = async () => {
-      // Batch CoinGecko lookups by platform
-      const byPlatform = new Map<string, TokenListing[]>();
-      for (const listing of listings) {
-        const net = listing.network?.toLowerCase() || 'solana';
-        const platform = CG_PLATFORM_MAP[net] ?? 'solana';
-        if (!byPlatform.has(platform)) byPlatform.set(platform, []);
-        byPlatform.get(platform)!.push(listing);
-      }
+      const addresses = listings
+        .map(l => l.contract_address || l.contract)
+        .filter(Boolean) as string[];
+
+      if (addresses.length === 0) return;
 
       const liveMap: Record<string, DexData> = {};
 
-      for (const [platform, group] of byPlatform) {
-        const addresses = group
-          .map(l => l.contract_address || l.contract)
-          .filter(Boolean) as string[];
-        if (addresses.length === 0) continue;
+      // Batch requests in chunks of 30 (DexScreener limit per request)
+      for (let i = 0; i < addresses.length; i += CHUNK_SIZE) {
+        const chunk = addresses.slice(i, i + CHUNK_SIZE);
         try {
-          const priceRes = await axios.get(`${CG_BASE}/simple/token_price/${platform}`, {
-            params: {
-              contract_addresses: addresses.join(','),
-              vs_currencies: 'usd',
-              include_market_cap: true,
-              include_24hr_vol: true,
-              include_24hr_change: true,
-            },
+          const res = await axios.get(`${DEXSCREENER_BASE}/${chunk.join(',')}`, {
             timeout: 10000,
-            headers: CG_HEADERS,
+            headers: { Accept: 'application/json' },
           });
-          for (const [addr, data] of Object.entries(priceRes.data as Record<string, any>)) {
-            liveMap[addr.toLowerCase()] = {
-              price_usd: data.usd != null ? String(data.usd) : undefined,
-              market_cap: data.usd_market_cap ?? undefined,
-              volume: { h24: data.usd_24h_vol ?? 0 },
-              liquidity: { usd: 0 },
-              price_change: { h24: data.usd_24h_change ?? 0, m5: 0, h1: 0, h6: 0 },
-              txns: { h24: { buys: 0, sells: 0 } },
+
+          const pairs: any[] = res.data?.pairs || [];
+
+          // For each token, pick the pair with the highest USD liquidity
+          const bestPair: Record<string, any> = {};
+          for (const pair of pairs) {
+            const addr = pair?.baseToken?.address?.toLowerCase();
+            if (!addr) continue;
+            const liq = pair?.liquidity?.usd ?? 0;
+            if (!bestPair[addr] || liq > (bestPair[addr]?.liquidity?.usd ?? 0)) {
+              bestPair[addr] = pair;
+            }
+          }
+
+          for (const [addr, pair] of Object.entries(bestPair)) {
+            liveMap[addr] = {
+              price_usd: pair.priceUsd ?? undefined,
+              market_cap: pair.marketCap ?? undefined,
+              volume: { h24: pair.volume?.h24 ?? 0 },
+              liquidity: { usd: pair.liquidity?.usd ?? 0 },
+              price_change: {
+                m5: pair.priceChange?.m5 ?? 0,
+                h1: pair.priceChange?.h1 ?? 0,
+                h6: pair.priceChange?.h6 ?? 0,
+                h24: pair.priceChange?.h24 ?? 0,
+              },
+              txns: {
+                h24: {
+                  buys: pair.txns?.h24?.buys ?? 0,
+                  sells: pair.txns?.h24?.sells ?? 0,
+                },
+              },
             };
           }
         } catch (e) {
-          console.warn(`⚠️ CoinGecko fetch failed for ${platform}:`, e);
+          console.warn(`⚠️ DexScreener fetch failed for chunk starting at ${i}:`, e);
         }
       }
 
-      const dataPromises = listings.map(async (listing) => {
-        const contractAddr = (listing.contract_address || listing.contract || '').toLowerCase();
-        if (contractAddr && liveMap[contractAddr]) {
-          return { contract: listing.contract_address || listing.contract || '', data: liveMap[contractAddr], isLive: true };
-        }
-        
-        // Use already parsed data from useTokenListings instead of trying to parse again
-        if (listing.trading_data) {
-          const storedData: DexData = {
+      // Build final data map — fall back to stored trading_data when DexScreener has no entry
+      const dataMap: Record<string, DexData> = {};
+      for (const listing of listings) {
+        const originalAddr = listing.contract_address || listing.contract || '';
+        const lowerAddr = originalAddr.toLowerCase();
+
+        if (lowerAddr && liveMap[lowerAddr]) {
+          dataMap[originalAddr] = liveMap[lowerAddr];
+        } else if (listing.trading_data) {
+          dataMap[originalAddr] = {
             price_usd: String(listing.trading_data.price_usd || ''),
             market_cap: Number(listing.trading_data.market_cap || 0),
-            // Use the flattened fields that useTokenListings already parsed
             volume: { h24: (listing.trading_data as any).volume_24h || 0 },
             liquidity: { usd: Number(listing.trading_data.liquidity || 0) },
-            price_change: { 
+            price_change: {
               h24: (listing.trading_data as any).price_change_24h || 0,
               h6: 0,
               h1: 0,
-              m5: 0
+              m5: 0,
             },
-            txns: { h24: { buys: 0, sells: 0 } }, // Default since no txn data in listings
+            txns: { h24: { buys: 0, sells: 0 } },
           };
-          console.log(`Using pre-parsed data for ${listing.ticker}:`, storedData);
-          return { contract: listing.contract_address || listing.contract || '', data: storedData, isLive: false };
         }
-        return { contract: listing.contract_address || listing.contract || '', data: null, isLive: false };
-      });
+      }
 
-      const results = await Promise.all(dataPromises);
-      const dataMap: Record<string, DexData> = {};
-      results.forEach((result) => {
-        if (result.data && result.contract) {
-          dataMap[result.contract] = result.data;
-        }
-      });
       setLiveData(dataMap);
     };
 
     fetchLiveData();
-    // CoinGecko free tier — refresh every 60 seconds
+    // Refresh every 60 seconds
     const interval = setInterval(fetchLiveData, 60000);
     return () => clearInterval(interval);
   }, [listings]);
