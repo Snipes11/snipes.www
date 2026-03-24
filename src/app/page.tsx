@@ -1115,9 +1115,9 @@ function App() {
         </section>
 
         {/* Market Table */}
-        <section id="market-table" className="space-y-4">
+        <section id="market-table" className="space-y-4 relative z-10">
           {/* Mobile Filter Bar - simplified */}
-          <div className="md:hidden flex items-center gap-2 overflow-x-auto scrollbar-hide pb-3">
+          <div className="md:hidden flex items-center gap-2 flex-wrap pb-3 relative z-30">
             <div className="relative flex-shrink-0">
               <button
                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowNetworkDropdown(prev => !prev); }}
